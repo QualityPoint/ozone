@@ -52,7 +52,7 @@ def get_overview(producer: frappe._dict) -> dict:
 	)
 	contracts = get_contracts(producer)
 
-	services = _titles("Service", [row.service_type for row in requests + quotations], "service_name")
+	services = _titles("Waste Service", [row.service_type for row in requests + quotations], "service_name")
 	facility_titles = {row.name: row.facility_name or row.name for row in facilities}
 	for row in requests + quotations:
 		row.service_title = _(services.get(row.service_type) or row.service_type or "")

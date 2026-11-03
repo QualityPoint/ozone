@@ -82,7 +82,7 @@ def get_service_requests(
 		fields=["name", "service_type", "facility", "status", "start_date", "creation"],
 		order_by="creation desc",
 	)
-	services = _labels("Service", [r.service_type for r in requests], "service_name")
+	services = _labels("Waste Service", [r.service_type for r in requests], "service_name")
 	facilities = _labels("Facility", [r.facility for r in requests], "facility_name")
 	from ozone.portal.quotations import request_quotations
 
@@ -104,7 +104,7 @@ def get_request_options(producer: frappe._dict) -> dict:
 		"service_types": [
 			{"value": row.name, "label": _(row.service_name or row.name), "image": row.image}
 			for row in frappe.get_all(
-				"Service", fields=["name", "service_name", "image"], order_by="service_name"
+				"Waste Service", fields=["name", "service_name", "image"], order_by="service_name"
 			)
 		],
 		"facilities": [
@@ -289,7 +289,7 @@ def get_service_request(producer: frappe._dict, name: str) -> dict:
 		"status_label": _(request.status),
 		"status_color": status_color("Service Request", request.status),
 		"service_title": _(
-			frappe.db.get_value("Service", request.service_type, "service_name") or request.service_type
+			frappe.db.get_value("Waste Service", request.service_type, "service_name") or request.service_type
 		),
 		"facility_title": frappe.db.get_value("Facility", request.facility, "facility_name")
 		or request.facility,
@@ -486,7 +486,7 @@ def _annexes(site, producer: frappe._dict) -> list[dict]:
 
 def _service(service_type: str | None) -> frappe._dict:
 	service = service_type and frappe.db.get_value(
-		"Service",
+		"Waste Service",
 		service_type,
 		["name", "grants_license", "service_term", "minimum_duration", "minimum_duration_uom"],
 		as_dict=True,

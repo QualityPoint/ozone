@@ -87,7 +87,7 @@ def get_quotation(producer: frappe._dict, name: str) -> dict:
 		"status_color": status_color("Service Quotation", quotation.status),
 		"service_request": quotation.service_request,
 		"service_title": _(
-			frappe.db.get_value("Service", quotation.service_type, "service_name") or quotation.service_type
+			frappe.db.get_value("Waste Service", quotation.service_type, "service_name") or quotation.service_type
 		),
 		"facility_title": frappe.db.get_value("Facility", quotation.facility, "facility_name")
 		or quotation.facility,

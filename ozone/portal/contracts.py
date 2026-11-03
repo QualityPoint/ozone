@@ -189,7 +189,7 @@ def _entry(
 ):
 	return {
 		"quotation": quotation,
-		"service_title": _(frappe.db.get_value("Service", service_type, "service_name") or service_type)
+		"service_title": _(frappe.db.get_value("Waste Service", service_type, "service_name") or service_type)
 		if service_type
 		else "",
 		"facility_title": (frappe.db.get_value("Facility", facility, "facility_name") or facility)
