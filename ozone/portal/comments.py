@@ -4,6 +4,7 @@ Both are Frappe Comments of type Comment on the record, so the Desk shows the pr
 The producer's files go with its comment: attached to the record (the Desk lists them in its attachments)
 and linked in the comment, up to the record's DocType's Max Attachments."""
 
+import re
 from urllib.parse import unquote
 
 import frappe
@@ -45,11 +46,44 @@ def _comment(doc, row, from_team: bool) -> dict:
 			link.decompose()
 	return {
 		"name": row.name,
-		"text": soup.get_text("\n").strip(),
+		"text": _plain_text(soup),
 		"from_team": from_team,
 		"creation": row.creation,
 		"attachments": attachments,
 	}
+
+
+def message(content: str | None) -> str:
+	"""A status comment's message alone, as plain text: without its leading status label (naqel's
+	add_status_comment writes "<b>Status</b>: message") and without the links that go with it."""
+	soup = BeautifulSoup(content or "", "html.parser")
+	for link in soup.find_all("a"):
+		link.decompose()
+	first = next(
+		(node for node in soup.contents if cstr(node.get_text() if node.name else node).strip()), None
+	)
+	if first is not None and first.name == "b" and cstr(first.next_sibling).lstrip().startswith(":"):
+		first.next_sibling.replace_with(cstr(first.next_sibling).lstrip()[1:])
+		first.decompose()
+	return _plain_text(soup)
+
+
+# The elements that start a line of their own (Frappe's comment editor writes paragraphs, lists, quotes and code)
+BLOCKS = ("p", "div", "li", "ul", "ol", "blockquote", "pre", "h1", "h2", "h3", "h4", "h5", "h6", "tr")
+
+
+def _plain_text(soup) -> str:
+	"""The comment as plain text: a line per break or block, a blank line where the writer left one, and inline
+	markup (a status in bold) kept on its line, so "<b>Rejected</b>: reason" reads "Rejected: reason"."""
+	# The source's own line breaks between tags are layout, not text
+	for text in soup.find_all(string=True):
+		if not text.strip() and "\n" in text:
+			text.replace_with("")
+	for br in soup.find_all("br"):
+		br.replace_with("\n")
+	for block in soup.find_all(BLOCKS):
+		block.insert_after("\n")
+	return re.sub(r"\n{3,}", "\n\n", soup.get_text()).strip()
 
 
 def _attached_file(doc, url: str):

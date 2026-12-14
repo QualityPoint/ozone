@@ -72,6 +72,7 @@ export default {
 			payment: "Pay to have your contract issued",
 			sign: "Sign your contract",
 			quotation: "Answer your quotation",
+			revised: "Answer your revised quotation",
 			clarification: "Ozone's team asked you a question",
 			draft: "Submit your service request",
 			facility: "Add your first facility",
@@ -274,15 +275,20 @@ export default {
 	},
 	quotations: {
 		intro:
-			"Your requests that Ozone's team has turned into a quotation: what you'd pay, how your waste is collected, and the waste calculation. Accept or reject each one.",
+			"Your requests that Ozone's team has turned into a quotation: what you'd pay, how your waste is collected, and the waste calculation. Accept each one, ask for a revision, or reject it.",
 		none: "No quotations yet. They appear here once Ozone's team quotes one of your",
 		view: "Quotation",
 		preparing: "Ozone's team is preparing your quotation.",
+		/** Under a request that ended with its quotation; its status follows, in brackets. */
+		keptAfterEnd: "Kept here after the request ended",
+		/** By status without its spaces (utils/quotation: statusKey). */
 		status: {
 			Open: "Awaiting your answer",
+			RevisionRequested: "Revision requested",
 			Revised: "Revised: awaiting your answer",
 			Accepted: "Accepted",
 			Rejected: "Rejected",
+			Expired: "Expired",
 			Contract: "Contracted",
 		},
 		amount: "Amount to pay",
@@ -367,18 +373,38 @@ export default {
 		containers: "Container at your facility",
 		report: "Waste calculation report",
 		decide: "Your answer",
-		decideHint: "Accept the quotation, or reject it and tell Ozone's team why.",
-		comment: "Reason (required to reject)",
+		decideHint:
+			"Accept the quotation, ask Ozone's team to revise it, or reject it.",
 		accept: "Accept",
+		revise: "Ask for a revision",
 		reject: "Reject",
 		acceptConfirm: "Accept this quotation for",
 		questionMark: "?",
-		rejectConfirm: "Reject this quotation?",
-		reasonRequired: "Tell Ozone's team why you reject it.",
-		accepted:
-			"You accepted this quotation. Ozone's team will prepare the contract.",
-		rejected:
-			"You rejected this quotation. Ozone's team may send you a revised one.",
+		/** The box an answer with a message opens: its title, label, hint and button. */
+		reviseLabel: "What should Ozone's team change?",
+		reviseHint:
+			"Required. Ozone's team reads it and sends you a revised quotation.",
+		reviseSend: "Send the request",
+		rejectTitle: "Reject the quotation",
+		rejectLabel: "Why do you reject it?",
+		rejectHint: "Rejecting is final: to go on later, you raise a new request.",
+		/** Where the quotation stands (utils/quotation: quotationNotice); a date follows answerBy and expiredOn. */
+		notices: {
+			revised:
+				"Ozone's team revised this quotation as you asked: their message is in the conversation below.",
+			answerBy: "Answer it by",
+			revisionRequested:
+				"You asked for a revision. Ozone's team is revising the quotation and will send it to you again.",
+			accepted:
+				"You accepted this quotation. Ozone's team will prepare the contract.",
+			/** rejected, or expiredOn + date + expiredAfter, then the link newRequest and fullStop */
+			rejected: "You rejected this quotation. It is final: to go on,",
+			expiredOn: "This quotation expired on",
+			expiredAfter: "before you answered. To go on,",
+			newRequest: "raise a new request",
+			fullStop: ".",
+		},
+		reason: "Your reason",
 		conversation: "Conversation with Ozone's team",
 	},
 	requests: {

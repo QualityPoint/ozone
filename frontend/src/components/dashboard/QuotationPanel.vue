@@ -1,9 +1,10 @@
 <template>
   <!-- A quotation Ozone's team has sent for a request (ozone/portal/quotations.py): the amount to pay,
        how and how often the waste is collected (the container type only when the collection deploys
-       one), the service period, and the waste calculation report. An Open quotation is accepted or
-       rejected here (a rejection says why, in its comments); the producer reads its comments with the team
-       but doesn't write there. -->
+       one), the service period, and the waste calculation report. An Open or Revised quotation is answered here:
+       accepted, sent back for a revision, or rejected (task CON-S008, Mockup 07); a revision request's message and a
+       rejection's reason become its comments. The producer reads its comments with the team but doesn't write
+       there. -->
   <div class="mt-4 border-t-2 border-site-line pt-4">
     <BaseNotice v-if="failed">{{ failed }}</BaseNotice>
     <p v-else-if="!quotation" class="text-caption text-site-muted">{{ t("dashboard.requests.loading") }}</p>
@@ -29,7 +30,7 @@
             </div>
           </dl>
           <p v-if="quotation.valid_till" class="mt-3 text-label text-white/75">
-            {{ t("dashboard.quotations.validTill") }} {{ formatDate(quotation.valid_till) }}
+            {{ t("dashboard.quotations.validTill") }} {{ date(quotation.valid_till) }}
           </p>
         </div>
 
@@ -77,48 +78,86 @@
         <div class="overflow-x-auto rounded-b-2xl bg-white p-4" v-html="quotation.report" />
       </details>
 
-      <!-- The producer's answer -->
-      <div v-if="quotation.can_decide" class="mt-4 rounded-2xl border-2 border-brand-green/40 p-5 dark:border-brand-leaf/40">
-        <p class="font-extrabold text-site-heading">{{ t("dashboard.quotations.decide") }}</p>
-        <p class="mt-1 text-caption text-site-muted">{{ t("dashboard.quotations.decideHint") }}</p>
-        <label :for="commentId" class="mb-1.5 mt-4 block text-caption font-bold text-site-heading">{{ t("dashboard.quotations.comment") }}</label>
-        <textarea
-          :id="commentId"
-          v-model="comment"
-          rows="2"
-          maxlength="4000"
-          :aria-invalid="decisionError ? 'true' : undefined"
-          :class="[
-            'block w-full rounded-2xl border-2 bg-site-bg px-4 py-3 text-body text-site-text transition',
-            'focus:border-brand-green focus:outline-none focus:ring-4 focus:ring-brand-leaf/25 dark:focus:border-brand-leaf',
-            decisionError ? 'border-brand-red' : 'border-site-line',
-          ]"
-        />
-        <p v-if="decisionError" class="mt-1.5 text-caption font-bold text-brand-red dark:text-brand-red-300">{{ decisionError }}</p>
-        <div v-if="confirming" class="mt-4 flex flex-wrap items-center gap-3">
-          <span class="text-caption text-site-text">
-            {{ confirming === "Accepted" ? `${t("dashboard.quotations.acceptConfirm")} ${money(amounts.rounded_total)}${t("dashboard.quotations.questionMark")}` : t("dashboard.quotations.rejectConfirm") }}
-          </span>
-          <BaseButton :variant="confirming === 'Accepted' ? 'primary' : 'accent'" :loading="busy" @click="decide(confirming)">
-            {{ confirming === "Accepted" ? t("dashboard.quotations.accept") : t("dashboard.quotations.reject") }}
-          </BaseButton>
-          <BaseButton variant="outline" :disabled="busy" @click="confirming = null">{{ t("dashboard.cancel") }}</BaseButton>
-        </div>
-        <div v-else class="mt-4 flex flex-wrap gap-3">
-          <BaseButton @click="ask('Accepted')">
-            <LucideCheck class="size-4" aria-hidden="true" />
-            {{ t("dashboard.quotations.accept") }}
-          </BaseButton>
-          <BaseButton variant="outline" @click="ask('Rejected')">
-            <LucideX class="size-4" aria-hidden="true" />
-            {{ t("dashboard.quotations.reject") }}
-          </BaseButton>
-        </div>
-      </div>
-      <BaseNotice v-else-if="quotation.status === 'Accepted'" kind="success" class="mt-4">{{ t("dashboard.quotations.accepted") }}</BaseNotice>
-      <BaseNotice v-else-if="quotation.status === 'Rejected'" class="mt-4">{{ t("dashboard.quotations.rejected") }}</BaseNotice>
+      <!-- Where the quotation stands (Mockup 07 Board 3); a rejected or expired one points to a new request -->
+      <BaseNotice v-if="notice" :kind="noticeKind(notice)" class="mt-4">
+        <template v-if="notice === 'revised'">
+          {{ t("dashboard.quotations.notices.revised") }}
+          <template v-if="quotation.valid_till">{{ t("dashboard.quotations.notices.answerBy") }} {{ date(quotation.valid_till) }}{{ t("dashboard.quotations.notices.fullStop") }}</template>
+        </template>
+        <template v-else-if="isFinal(notice)">
+          {{ endedText }}
+          <RouterLink :to="requestsLink" class="font-bold text-brand-green underline dark:text-brand-leaf">{{ t("dashboard.quotations.notices.newRequest") }}</RouterLink>{{ t("dashboard.quotations.notices.fullStop") }}
+        </template>
+        <template v-else>{{ t(`dashboard.quotations.notices.${notice}`) }}</template>
+        <span v-if="notice === 'rejected' && quotation.reason" class="mt-2 block">
+          <span class="font-bold text-site-heading">{{ t("dashboard.quotations.reason") }}</span>
+          <q class="ms-2 whitespace-pre-line">{{ quotation.reason }}</q>
+        </span>
+      </BaseNotice>
 
-      <!-- The conversation with the team, read only: the producer's one comment is a rejection's reason -->
+      <!-- The producer's answer (Board 2): chosen first; asking for a revision and rejecting each open their own box,
+           whose message naqel requires (its refusal shows under the box) -->
+      <div v-if="quotation.can_decide" class="mt-4 rounded-2xl border-2 border-brand-green/40 p-5 dark:border-brand-leaf/40">
+        <template v-if="!choosing">
+          <p class="font-extrabold text-site-heading">{{ t("dashboard.quotations.decide") }}</p>
+          <p class="mt-1 text-caption text-site-muted">{{ t("dashboard.quotations.decideHint") }}</p>
+          <div class="mt-4 flex flex-wrap gap-3">
+            <BaseButton @click="choose('Accepted')">
+              <LucideCheck class="size-4" aria-hidden="true" />
+              {{ t("dashboard.quotations.accept") }}
+            </BaseButton>
+            <BaseButton variant="outline" @click="choose('Revision Requested')">
+              <LucidePencil class="size-4" aria-hidden="true" />
+              {{ t("dashboard.quotations.revise") }}
+            </BaseButton>
+            <BaseButton variant="outline" @click="choose('Rejected')">
+              <LucideX class="size-4" aria-hidden="true" />
+              {{ t("dashboard.quotations.reject") }}
+            </BaseButton>
+          </div>
+        </template>
+        <!-- Accept: confirmed with the amount -->
+        <div v-else-if="choosing === 'Accepted'" class="flex flex-wrap items-center gap-3">
+          <span class="text-caption text-site-text">{{ t("dashboard.quotations.acceptConfirm") }} {{ money(amounts.rounded_total) }}{{ t("dashboard.quotations.questionMark") }}</span>
+          <BaseButton :loading="busy" @click="decide('Accepted')">{{ t("dashboard.quotations.accept") }}</BaseButton>
+          <BaseButton variant="outline" :disabled="busy" @click="choose(null)">{{ t("dashboard.cancel") }}</BaseButton>
+          <p v-if="decisionError" class="basis-full text-caption font-bold text-brand-red dark:text-brand-red-300">{{ decisionError }}</p>
+        </div>
+        <!-- Ask for a revision, or reject: the message -->
+        <template v-else>
+          <p class="font-extrabold text-site-heading">
+            {{ choosing === "Rejected" ? t("dashboard.quotations.rejectTitle") : t("dashboard.quotations.revise") }}
+          </p>
+          <label :for="commentId" class="mb-1.5 mt-3 block text-caption font-bold text-site-heading">
+            {{ choosing === "Rejected" ? t("dashboard.quotations.rejectLabel") : t("dashboard.quotations.reviseLabel") }}
+          </label>
+          <textarea
+            :id="commentId"
+            v-model="comment"
+            rows="3"
+            maxlength="4000"
+            :aria-describedby="hintId"
+            :aria-invalid="decisionError ? 'true' : undefined"
+            :class="[
+              'block w-full rounded-2xl border-2 bg-site-bg px-4 py-3 text-body text-site-text transition',
+              'focus:border-brand-green focus:outline-none focus:ring-4 focus:ring-brand-leaf/25 dark:focus:border-brand-leaf',
+              decisionError ? 'border-brand-red' : 'border-site-line',
+            ]"
+          />
+          <p v-if="decisionError" class="mt-1.5 text-caption font-bold text-brand-red dark:text-brand-red-300">{{ decisionError }}</p>
+          <p :id="hintId" class="mt-1.5 text-caption text-site-muted">
+            {{ choosing === "Rejected" ? t("dashboard.quotations.rejectHint") : t("dashboard.quotations.reviseHint") }}
+          </p>
+          <div class="mt-4 flex flex-wrap gap-3">
+            <BaseButton :variant="choosing === 'Rejected' ? 'accent' : 'primary'" :loading="busy" @click="decide(choosing)">
+              {{ choosing === "Rejected" ? t("dashboard.quotations.reject") : t("dashboard.quotations.reviseSend") }}
+            </BaseButton>
+            <BaseButton variant="outline" :disabled="busy" @click="choose(null)">{{ t("dashboard.cancel") }}</BaseButton>
+          </div>
+        </template>
+      </div>
+
+      <!-- The conversation with the team, read only: the producer's comments are its answers' messages -->
       <h3 class="mt-6 flex items-center gap-2 text-caption font-bold text-site-heading">
         <LucideMessageSquare class="size-4" aria-hidden="true" />
         {{ t("dashboard.quotations.conversation") }}
@@ -136,6 +175,7 @@ import LucideChevronDown from "~icons/lucide/chevron-down"
 import LucideContainer from "~icons/lucide/container"
 import LucideFileBarChart from "~icons/lucide/file-bar-chart"
 import LucideMessageSquare from "~icons/lucide/message-square"
+import LucidePencil from "~icons/lucide/pencil"
 import LucideRepeat from "~icons/lucide/repeat"
 import LucideTruck from "~icons/lucide/truck"
 import LucideX from "~icons/lucide/x"
@@ -144,14 +184,28 @@ import BaseButton from "@/components/base/BaseButton.vue"
 import BaseNotice from "@/components/base/BaseNotice.vue"
 import CommentThread from "@/components/dashboard/CommentThread.vue"
 import { refusal } from "@/composables/useFormSubmit"
+import { dashboardPath, localePath } from "@/config/site"
 import {
 	type QuotationCollection,
+	type QuotationDecision,
 	type QuotationDetail,
 	decideQuotation,
 	getQuotation,
 	getQuotationThread,
 } from "@/services/portal"
-import { type PluralForms, counted, formatMoney } from "@/utils/format"
+import type { LocaleCode } from "@/types"
+import {
+	type PluralForms,
+	counted,
+	formatDate,
+	formatMoney,
+} from "@/utils/format"
+import {
+	isFinal,
+	needsMessage,
+	noticeKind,
+	quotationNotice,
+} from "@/utils/quotation"
 
 const props = defineProps<{ name: string }>()
 const emit = defineEmits<{
@@ -161,10 +215,12 @@ const emit = defineEmits<{
 
 const { t, locale } = useI18n()
 const commentId = useId()
+const hintId = useId()
 const quotation = ref<QuotationDetail | null>(null)
 const failed = ref("")
 const comment = ref("")
-const confirming = ref<"Accepted" | "Rejected" | null>(null)
+/** The answer being given: Accept's confirmation, or the box of a revision request or a rejection. */
+const choosing = ref<QuotationDecision | null>(null)
 const decisionError = ref("")
 const busy = ref(false)
 /** Reloads the conversation after an answer (its comment joins it). */
@@ -189,14 +245,35 @@ const EMPTY_AMOUNTS: QuotationDetail["amounts"] = {
 }
 const amounts = computed(() => quotation.value?.amounts ?? EMPTY_AMOUNTS)
 
+const notice = computed(() =>
+	quotation.value
+		? quotationNotice(quotation.value.status, quotation.value.can_decide)
+		: null,
+)
+/** A rejected or expired quotation's notice, up to its link to a new request (one text, so the space before the
+ *  link stays). */
+const endedText = computed(() => {
+	const until = quotation.value?.valid_till
+	if (notice.value === "rejected")
+		return t("dashboard.quotations.notices.rejected")
+	const parts = [
+		t("dashboard.quotations.notices.expiredOn"),
+		until ? date(until) : "",
+		t("dashboard.quotations.notices.expiredAfter"),
+	]
+	return parts.filter(Boolean).join(" ")
+})
+const requestsLink = computed(() =>
+	localePath(`${dashboardPath}/requests`, locale.value as LocaleCode),
+)
+
 function money(value: number): string {
 	return formatMoney(value, amounts.value.currency, locale.value)
 }
 
-function formatDate(value: string): string {
-	return new Intl.DateTimeFormat(locale.value, { dateStyle: "medium" }).format(
-		new Date(`${value}T00:00:00`),
-	)
+/** A date as the whole dashboard shows it (utils/format: formatDate). */
+function date(value: string): string {
+	return formatDate(value, locale.value as LocaleCode)
 }
 
 /** A counted phrase from its plural forms in the messages (utils/format: counted). */
@@ -229,12 +306,12 @@ const periodText = computed(() => {
 	if (!period?.start_date) return ""
 	const { start_date, end_date, duration, duration_uom } = period
 	if (!end_date || !duration_uom)
-		return `${t("dashboard.quotations.from")} ${formatDate(start_date)}`
+		return `${t("dashboard.quotations.from")} ${date(start_date)}`
 	const length = count(
 		Number(duration),
 		`dashboard.quotations.durations.${duration_uom}`,
 	)
-	return `${formatDate(start_date)} – ${formatDate(end_date)} · ${length}`
+	return `${date(start_date)} – ${date(end_date)} · ${length}`
 })
 
 /** The conversation, read afresh (CommentThread refreshes it); a status the team or the producer has
@@ -248,31 +325,29 @@ async function loadThread() {
 	return thread
 }
 
-function ask(decision: "Accepted" | "Rejected") {
-	decisionError.value =
-		decision === "Rejected" && !comment.value.trim()
-			? t("dashboard.quotations.reasonRequired")
-			: ""
-	if (!decisionError.value) confirming.value = decision
+/** Opens an answer (its confirmation or its box), or goes back to the three. */
+function choose(decision: QuotationDecision | null) {
+	choosing.value = decision
+	comment.value = ""
+	decisionError.value = ""
 }
 
-async function decide(decision: "Accepted" | "Rejected") {
+/** Sends the answer. A missing message is naqel's to refuse: its words show under the box, which stays open. */
+async function decide(decision: QuotationDecision) {
 	busy.value = true
 	try {
-		// Only a rejection carries the producer's words (its reason)
 		quotation.value = await decideQuotation(
 			props.name,
 			decision,
-			decision === "Rejected" ? comment.value.trim() : "",
+			needsMessage(decision) ? comment.value.trim() : "",
 		)
-		comment.value = ""
+		choose(null)
 		threadKey.value++
 		emit("decided", quotation.value)
 	} catch (error) {
 		decisionError.value = refusal(error, t)
 	} finally {
 		busy.value = false
-		confirming.value = null
 	}
 }
 </script>

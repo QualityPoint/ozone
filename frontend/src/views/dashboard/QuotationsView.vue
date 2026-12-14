@@ -2,7 +2,8 @@
   <!-- Quotations (ozone/portal/quotations.py: get_quotations): the producer's requests that have turned
        into a quotation, each with the quotations Ozone's team has sent for it, or a note while the team
        prepares it. A quotation opens (QuotationPanel) on the amount, the collection, the waste report,
-       the answer and the conversation; one waiting for the producer's answer is open from the start. -->
+       the answer and the conversation; one waiting for the producer's answer is open from the start. A request
+       that ended with its quotation (Rejected or Expired) stays listed, its reason or Valid Till shown. -->
   <section>
     <DashboardHeading :eyebrow="t('dashboard.nav.groups.operations')" :title="t('dashboard.nav.quotations')" :intro="t('dashboard.quotations.intro')" />
     <BaseNotice v-if="failed" class="mt-8">{{ t("dashboard.loadFailed") }}</BaseNotice>
@@ -14,7 +15,7 @@
 
     <ul v-else class="mt-8 space-y-3">
       <li v-for="request in requests" :key="request.name" class="dash-rise">
-        <BaseCard :class="['p-5', request.quotations.some((q) => awaitsAnswer(q.status)) ? 'ring-2 ring-brand-red/60' : '']">
+        <BaseCard :class="['p-5', request.quotations.some((q) => q.can_decide) ? 'ring-2 ring-brand-red/60' : '']">
           <div class="flex min-w-0 gap-4">
             <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-site-hover text-brand-green dark:text-brand-leaf">
               <LucideReceipt class="size-5" aria-hidden="true" />
@@ -36,12 +37,24 @@
               <span class="text-caption text-site-muted" dir="ltr">{{ quotation.name }}</span>
               <span class="font-extrabold text-site-heading">{{ formatMoney(quotation.grand_total, quotation.currency, locale) }}</span>
               <span :class="['ms-auto rounded-full px-3 py-1 text-label font-bold', statusBadge(quotation.status_color)]">
-                {{ t(`dashboard.quotations.status.${quotation.status}`) }}
+                {{ t(`dashboard.quotations.status.${statusKey(quotation.status)}`) }}
               </span>
               <LucideChevronDown :class="['size-4 text-site-muted transition', quotationOpen(quotation) ? 'rotate-180' : '']" aria-hidden="true" />
             </button>
             <QuotationPanel v-if="quotationOpen(quotation)" :name="quotation.name" @decided="(detail) => answered(quotation, detail)" />
+            <!-- A closed one that ended: why it was rejected, or when it expired (Mockup 07 Board 1, CON-Q037) -->
+            <p v-else-if="quotation.status === 'Rejected' && quotation.reason" class="mt-2 text-caption text-site-text">
+              <span class="font-bold text-site-heading">{{ t("dashboard.quotations.reason") }}</span>
+              <q class="ms-2 whitespace-pre-line">{{ quotation.reason }}</q>
+            </p>
+            <p v-else-if="quotation.status === 'Expired' && quotation.valid_till" class="mt-2 text-caption text-site-muted">
+              {{ t("dashboard.quotations.validTill") }} {{ formatDate(quotation.valid_till, locale as LocaleCode) }}
+            </p>
           </div>
+          <!-- Ended with its quotation (Withdrawn after a rejection, or Expired): why it is still here (Board 1) -->
+          <p v-if="request.status !== 'Quotation'" class="mt-2 text-caption text-site-muted">
+            {{ t("dashboard.quotations.keptAfterEnd") }} ({{ request.status_label }})
+          </p>
           <p v-if="!request.quotations.length" class="mt-4 flex items-center gap-2 text-caption text-site-muted">
             <LucideHourglass class="size-4" aria-hidden="true" />
             {{ t("dashboard.quotations.preparing") }}
@@ -68,11 +81,11 @@ import {
 	type QuotationDetail,
 	type QuotationSummary,
 	type ServiceRequest,
-	awaitsAnswer,
 	getQuotations,
 } from "@/services/portal"
 import type { LocaleCode } from "@/types"
-import { formatMoney } from "@/utils/format"
+import { formatDate, formatMoney } from "@/utils/format"
+import { statusKey } from "@/utils/quotation"
 import { statusBadge } from "@/utils/status"
 
 const { t, locale } = useI18n()
@@ -93,7 +106,7 @@ onMounted(async () => {
 // A quotation's details: open while it waits for the producer's answer, else when opened.
 const panels = reactive<Record<string, boolean>>({})
 function quotationOpen(quotation: QuotationSummary): boolean {
-	return panels[quotation.name] ?? awaitsAnswer(quotation.status)
+	return panels[quotation.name] ?? quotation.can_decide
 }
 
 /** An answer given (here or elsewhere): the quotation shows its new status, and stays open. */
@@ -101,5 +114,7 @@ function answered(quotation: QuotationSummary, detail: QuotationDetail) {
 	panels[quotation.name] = true
 	quotation.status = detail.status
 	quotation.status_color = detail.status_color
+	quotation.can_decide = detail.can_decide
+	quotation.reason = detail.reason
 }
 </script>

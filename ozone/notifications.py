@@ -2,7 +2,7 @@
 type Alert, which is never e-mailed, for each website user of the party a record belongs to (producer.party_users), in
 that user's language. Written by document hooks (hooks.py doc_events) when Ozone's team acts on the producer's records:
 
-- a quotation sent to them (Open), waiting for their answer;
+- a quotation sent to them (Open), or sent again revised (Revised), waiting for their answer;
 - a Service Request they are asked to clarify;
 - a contract awaiting their payment (its Sales Order submitted, its Service requiring one);
 - a payment received against a contract's Sales Order;
@@ -52,15 +52,18 @@ def _became(doc, field: str, value: str) -> bool:
 
 
 def quotation_sent(quotation, method=None):
-	"""Service Quotation on_update: sent to the client (Open), waiting for their answer."""
-	if _became(quotation, "status", "Open"):
-		notify(
-			quotation.quotation_to,
-			quotation.party_name,
-			quotation.doctype,
-			quotation.name,
-			lambda lang: _("Quotation {0} is ready for your answer.", lang=lang).format(quotation.name),
-		)
+	"""Service Quotation on_update: sent to the client (Open), or sent again revised after their revision request
+	(Revised, task CON-S008), waiting for their answer."""
+
+	def sent(lang: str) -> str:
+		return _("Quotation {0} is ready for your answer.", lang=lang).format(quotation.name)
+
+	def revised(lang: str) -> str:
+		return _("Quotation {0} was revised and is ready for your answer.", lang=lang).format(quotation.name)
+
+	for status, message in (("Open", sent), ("Revised", revised)):
+		if _became(quotation, "status", status):
+			notify(quotation.quotation_to, quotation.party_name, quotation.doctype, quotation.name, message)
 
 
 def clarification_asked(request, method=None):

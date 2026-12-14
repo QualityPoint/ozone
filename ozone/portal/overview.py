@@ -1,13 +1,12 @@
 """The dashboard's first page (docs/producer_dashboard/api.md): the producer, how many records it has, what waits for
-it (next steps: a contract to pay, a quotation to answer, a clarification to give, a draft to submit), where each
-stage of its journey stands (facility, request, quotation, contract: the latest of each) and its latest contracts.
-The counts are those each page lists."""
+it (next steps: a contract to pay, a quotation to answer, new or revised, a clarification to give, a draft to
+submit), where each stage of its journey stands (facility, request, quotation, contract: the latest of each) and its
+latest contracts. The counts are those each page lists."""
 
 import frappe
 from frappe import _
 from frappe.utils import flt
 from naqel.naqel_contracting.doctype.service_quotation.service_quotation import (
-	AWAITING_CLIENT,
 	CLIENT_STATUSES,
 )
 from naqel.utils.contract.contract_status import (
@@ -19,6 +18,9 @@ from ozone.portal import (
 )
 from ozone.portal.contracts import (
 	get_contracts,
+)
+from ozone.portal.quotations import (
+	awaits_answer,
 )
 from ozone.producer import (
 	owned_names,
@@ -48,7 +50,16 @@ def get_overview(producer: frappe._dict) -> dict:
 			"status": ["in", CLIENT_STATUSES],
 			"docstatus": 0,
 		},
-		fields=["name", "service_type", "facility", "status", "rounded_total", "grand_total", "currency"],
+		fields=[
+			"name",
+			"service_type",
+			"facility",
+			"status",
+			"valid_till",
+			"rounded_total",
+			"grand_total",
+			"currency",
+		],
 		order_by="creation desc",
 	)
 	contracts = get_contracts(producer)
@@ -80,7 +91,7 @@ def get_overview(producer: frappe._dict) -> dict:
 
 def _next_steps(facilities, requests, quotations, contracts) -> list[dict]:
 	"""What waits for the producer, the most pressing first (a contract to pay, a contract to sign, a quotation to
-	answer, a clarification, a draft): `{kind, section, name, title, facility}`, a payment's
+	answer, new or revised, a clarification, a draft): `{kind, section, name, title, facility}`, a payment's
 	`payment` (as get_contracts gives it) and a quotation's `amount` and `currency`. A new producer is pointed to its
 	first facility, then to its first request."""
 	steps = [
@@ -108,7 +119,8 @@ def _next_steps(facilities, requests, quotations, contracts) -> list[dict]:
 	]
 	steps += [
 		{
-			"kind": "quotation",
+			# A revised quotation has its own step, "Answer your revised quotation" (Mockup 07 Board 4)
+			"kind": "revised" if row.status == "Revised" else "quotation",
 			"section": "quotations",
 			"name": row.name,
 			"title": row.service_title,
@@ -117,8 +129,7 @@ def _next_steps(facilities, requests, quotations, contracts) -> list[dict]:
 			"currency": row.currency,
 		}
 		for row in quotations
-		# Open, or Revised after a revision request (task CON-S003)
-		if row.status in AWAITING_CLIENT
+		if awaits_answer(row)
 	]
 	for kind, status in (("clarification", "Require Clarification"), ("draft", "Draft")):
 		steps += [

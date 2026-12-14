@@ -29,6 +29,7 @@ export type NextStepKind =
 	| "payment"
 	| "sign"
 	| "quotation"
+	| "revised"
 	| "clarification"
 	| "draft"
 	| "facility"
@@ -230,11 +231,6 @@ export type QuotationStatus =
 	| "Expired"
 	| "Contract"
 
-/** The quotation waits for the producer's answer (naqel's AWAITING_CLIENT). */
-export function awaitsAnswer(status: QuotationStatus): boolean {
-	return status === "Open" || status === "Revised"
-}
-
 export interface QuotationSummary {
 	name: string
 	status: QuotationStatus
@@ -243,6 +239,11 @@ export interface QuotationSummary {
 	status_color: string
 	grand_total: number
 	currency: string
+	valid_till: string | null
+	/** It waits for the producer's answer: Open or Revised, within its Valid Till (quotations.awaits_answer). */
+	can_decide: boolean
+	/** A Rejected quotation's reason, the producer's or recorded on its behalf; null otherwise. */
+	reason: string | null
 }
 
 export interface QuotationCollection {
@@ -291,8 +292,10 @@ export interface QuotationDetail {
 	/** The waste calculation report (HTML, from naqel's template). */
 	report: string
 	can_decide: boolean
-	/** Always false: the producer reads a quotation's comments, its rejection reason aside. */
+	/** Always false: the producer reads a quotation's comments; its answer's message is the one it adds. */
 	can_reply: boolean
+	/** A Rejected quotation's reason, the producer's or recorded on its behalf; null otherwise. */
+	reason: string | null
 	comments: RequestComment[]
 }
 
@@ -680,10 +683,13 @@ export function getQuotation(name: string): Promise<QuotationDetail> {
 	return getMethod(`${API}.get_quotation`, { name })
 }
 
-/** Accept or reject an Open quotation; a rejection says why. */
+/** The producer's answers to an Open or Revised quotation (naqel's CLIENT_DECISIONS). */
+export type QuotationDecision = "Accepted" | "Revision Requested" | "Rejected"
+
+/** Answer an Open or Revised quotation; a revision request and a rejection carry a message, which naqel requires. */
 export function decideQuotation(
 	name: string,
-	decision: "Accepted" | "Rejected",
+	decision: QuotationDecision,
 	comment: string,
 ): Promise<QuotationDetail> {
 	return postMethod(`${API}.decide_quotation`, { name, decision, comment })

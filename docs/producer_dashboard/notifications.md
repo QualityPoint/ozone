@@ -9,6 +9,7 @@ nothing is e-mailed.
 | Event | Hook (`ozone/notifications.py`) | Opens |
 | --- | --- | --- |
 | A quotation sent to the producer (Open), waiting for its answer | Service Quotation `on_update`: `quotation_sent` | Quotations |
+| A quotation sent again revised (Revised) after the producer asked for a revision, with its own message (CON-P008 rule 1) | Service Quotation `on_update`: `quotation_sent` | Quotations |
 | A Service Request it is asked to clarify | Service Request `on_update` (never submitted: naqel works it by status): `clarification_asked` | Requests |
 | A contract awaiting its payment: its Sales Order submitted, its Service requiring an advance or a full payment | Sales Order `on_submit`: `contract_awaits_payment` | Contracts |
 | A payment received against a contract's Sales Order | Payment Entry `on_submit`: `payment_received` | Contracts |

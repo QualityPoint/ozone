@@ -72,6 +72,7 @@ export default {
 			payment: "ادفع لإصدار عقدك",
 			sign: "وقّع عقدك",
 			quotation: "ردّ على عرض السعر",
+			revised: "ردّ على عرض السعر المعدَّل",
 			clarification: "فريق أوزون أرسل لك استفسارًا",
 			draft: "أرسل طلب الخدمة",
 			facility: "أضف منشأتك الأولى",
@@ -266,15 +267,20 @@ export default {
 	},
 	quotations: {
 		intro:
-			"طلباتك التي حوّلها فريق أوزون إلى عروض أسعار: المبلغ المستحق، وطريقة جمع نفاياتك، وحساب النفايات. اقبل كل عرض أو ارفضه.",
+			"طلباتك التي حوّلها فريق أوزون إلى عروض أسعار: المبلغ المستحق، وطريقة جمع نفاياتك، وحساب النفايات. اقبل كل عرض، أو اطلب تعديله، أو ارفضه.",
 		none: "لا توجد عروض أسعار بعد. تظهر هنا حين يُعدّ فريق أوزون عرضًا لأحد",
 		view: "عرض السعر",
 		preparing: "يُعدّ فريق أوزون عرض السعر لطلبك.",
+		/** Under a request that ended with its quotation; its status follows, in brackets. */
+		keptAfterEnd: "يبقى هنا بعد انتهاء الطلب",
+		/** By status without its spaces (utils/quotation: statusKey). */
 		status: {
 			Open: "بانتظار ردك",
+			RevisionRequested: "طُلب التعديل",
 			Revised: "معدَّل: بانتظار ردك",
 			Accepted: "مقبول",
 			Rejected: "مرفوض",
+			Expired: "منتهي الصلاحية",
 			Contract: "متعاقد عليه",
 		},
 		amount: "المبلغ المستحق",
@@ -359,16 +365,34 @@ export default {
 		containers: "الحاوية في منشأتك",
 		report: "تقرير حساب النفايات",
 		decide: "ردك",
-		decideHint: "اقبل عرض السعر، أو ارفضه وأخبر فريق أوزون بالسبب.",
-		comment: "السبب (مطلوب عند الرفض)",
+		decideHint: "اقبل عرض السعر، أو اطلب من فريق أوزون تعديله، أو ارفضه.",
 		accept: "قبول",
+		revise: "اطلب تعديلًا",
 		reject: "رفض",
 		acceptConfirm: "هل تقبل عرض السعر هذا بمبلغ",
 		questionMark: "؟",
-		rejectConfirm: "هل ترفض عرض السعر هذا؟",
-		reasonRequired: "أخبر فريق أوزون بسبب الرفض.",
-		accepted: "قبلت عرض السعر هذا. سيُعدّ فريق أوزون العقد.",
-		rejected: "رفضت عرض السعر هذا. قد يرسل لك فريق أوزون عرضًا معدّلًا.",
+		/** The box an answer with a message opens: its title, label, hint and button. */
+		reviseLabel: "ما الذي يجب أن يغيّره فريق أوزون؟",
+		reviseHint: "مطلوب. يقرؤه فريق أوزون ويرسل لك عرضًا معدَّلًا.",
+		reviseSend: "إرسال الطلب",
+		rejectTitle: "رفض عرض السعر",
+		rejectLabel: "لماذا ترفضه؟",
+		rejectHint: "الرفض نهائي: للمتابعة لاحقًا، تقدّم طلبًا جديدًا.",
+		/** Where the quotation stands (utils/quotation: quotationNotice); a date follows answerBy and expiredOn. */
+		notices: {
+			revised: "عدّل فريق أوزون عرض السعر كما طلبت: رسالتهم في المحادثة أدناه.",
+			answerBy: "ردّ عليه قبل",
+			revisionRequested:
+				"طلبت تعديلًا. يعدّل فريق أوزون عرض السعر وسيرسله إليك مجددًا.",
+			accepted: "قبلت عرض السعر هذا. سيُعدّ فريق أوزون العقد.",
+			/** rejected, or expiredOn + date + expiredAfter, then the link newRequest and fullStop */
+			rejected: "رفضت عرض السعر هذا. وهذا نهائي: للمتابعة،",
+			expiredOn: "انتهت صلاحية عرض السعر هذا في",
+			expiredAfter: "قبل أن تردّ. للمتابعة،",
+			newRequest: "قدّم طلبًا جديدًا",
+			fullStop: ".",
+		},
+		reason: "سببك",
 		conversation: "المحادثة مع فريق أوزون",
 	},
 	requests: {

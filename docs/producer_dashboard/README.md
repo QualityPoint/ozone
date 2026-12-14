@@ -51,7 +51,7 @@ See also [notifications.md](notifications.md): what tells the producer in its da
   Clarification, with the question added to the comments), the producer answers in the dashboard (which marks it
   Clarified: only the client's answer does), and the desk makes the Service Quotation (the request becomes
   Quotation). The desk calculates and
-  prices it, then sends it to the client (Open, or Revised when sent again), who accepts or rejects it (a rejection's reason goes into its comments and Withdraws the request; the client only reads them otherwise). See naqel's
+  prices it, then sends it to the client (Open, or Revised when sent again), who accepts it, asks for a revision or rejects it (the message of a revision request or a rejection goes into its comments, and a rejection Withdraws the request; the client only reads them otherwise). See naqel's
   `docs/modules/naqel_contracting/service_request.md`.
 - **Documents:** each Service lists the documents it requires (Service → Registration Documents). The
   first request for a facility asks for one of them, with its number and uploaded file, and saves it in the
@@ -71,6 +71,7 @@ Each file covers one concern.
 | [routing.md](routing.md) | Where a login goes, for staff and for producers |
 | [api.md](api.md) | Each server method the dashboard calls |
 | [frontend.md](frontend.md) | The dashboard's routes, guard, layout and pages |
+| [frontend-files.md](frontend-files.md) | Each frontend file and its role |
 | [testing.md](testing.md) | The automated tests and the manual check |
 
 The login pages themselves are in [../frontend/auth.md](../frontend/auth.md).
