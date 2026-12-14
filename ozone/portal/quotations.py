@@ -1,20 +1,21 @@
 """The producer's quotations: what Ozone's team offers for one of its requests, and the producer's answer
 (docs/producer_dashboard/api.md).
 
-A Service Quotation is the team's until they send it (Open); the producer sees only Open, Accepted and
-Rejected ones (naqel's CLIENT_STATUSES). It shows the amount to pay, how each set of its containers (a waste
+A Service Quotation is the team's until they send it (Open, or Revised when sent again); the producer sees
+naqel's CLIENT_STATUSES. It shows the amount to pay, how each set of its containers (a waste
 type's, or the whole facility's) is collected, the service period and the waste calculation report. It names
-the container type only when the collection deploys one at the facility. The producer accepts or rejects an Open quotation
-and reads its comments with the team, but doesn't write there: the reason it gives for a rejection is the one comment
-it adds (questions go through the request's clarification)."""
+the container type only when the collection deploys one at the facility. The producer accepts or rejects an
+Open or Revised quotation and reads its comments with the team, but doesn't write there: the reason it gives
+for a rejection is the one comment it adds (questions go through the request's clarification)."""
 
 import frappe
 from frappe import _
-from frappe.utils import cint, flt
+from frappe.utils import cint, cstr, flt
 from naqel.naqel_calculator.doctype.waste_calculator.waste_calculator import (
 	client_waste_report,
 )
 from naqel.naqel_contracting.doctype.service_quotation.service_quotation import (
+	AWAITING_CLIENT,
 	CLIENT_STATUSES,
 )
 from naqel.utils.service_term import (
@@ -87,7 +88,8 @@ def get_quotation(producer: frappe._dict, name: str) -> dict:
 		"status_color": status_color("Service Quotation", quotation.status),
 		"service_request": quotation.service_request,
 		"service_title": _(
-			frappe.db.get_value("Waste Service", quotation.service_type, "service_name") or quotation.service_type
+			frappe.db.get_value("Waste Service", quotation.service_type, "service_name")
+			or quotation.service_type
 		),
 		"facility_title": frappe.db.get_value("Facility", quotation.facility, "facility_name")
 		or quotation.facility,
@@ -103,7 +105,7 @@ def get_quotation(producer: frappe._dict, name: str) -> dict:
 		"amounts": {
 			"currency": quotation.currency,
 			# The total before the Additional Discount; the discount is the part taken off it (on the Grand Total, the
-			# net total's share: the taxes follow), so total − discount + taxes = the grand total
+			# net total's share: the taxes follow), so total - discount + taxes = the grand total
 			"net_total": flt(quotation.total),
 			"taxes": [
 				{"description": _(row.description or row.account_head or ""), "amount": flt(row.tax_amount)}
@@ -116,23 +118,28 @@ def get_quotation(producer: frappe._dict, name: str) -> dict:
 			"in_words": quotation.in_words,
 		},
 		"report": _report(quotation),
-		"can_decide": quotation.status == "Open" and quotation.docstatus == 0,
+		# Waiting for the client's answer: Open, or Revised after a revision request (naqel's AWAITING_CLIENT; task
+		# CON-S003, CON-Q044), within its Valid Till
+		"can_decide": quotation.docstatus == 0
+		and quotation.status in AWAITING_CLIENT
+		and not quotation.is_past_valid_till(),
 		"can_reply": False,
 		"comments": comments.thread(quotation),
 	}
 
 
 def decide_quotation(producer: frappe._dict, name: str, decision: str, comment: str | None = None) -> dict:
-	"""Accept or reject an Open quotation. A rejection says why, in the quotation's comments for the team;
-	an acceptance carries no comment."""
+	"""Accept or reject an Open or Revised quotation. naqel takes the answer: a rejection's reason is required
+	and becomes the one comment on it, under the producer, and its request is Withdrawn with it
+	(ServiceQuotation.set_client_decision, CON-P005 rules 2, 5; task CON-S003). An acceptance carries no
+	comment."""
 	quotation = _visible(name, producer)
 	if decision not in DECISIONS:
 		frappe.throw(_("Accept or reject the quotation."))
-	if decision == "Rejected" and not (comment or "").strip():
-		frappe.throw(_("Tell Ozone's team why you reject the quotation."))
-	quotation.set_client_decision(decision)
-	if decision == "Rejected":
-		comments.post(quotation, comment)
+	reason = cstr(comment).strip() if decision == "Rejected" else None
+	if reason and len(reason) > comments.LIMIT:
+		frappe.throw(_("Keep your answer under {0} characters.").format(comments.LIMIT))
+	quotation.set_client_decision(decision, reason)
 	return get_quotation(producer, name)
 
 

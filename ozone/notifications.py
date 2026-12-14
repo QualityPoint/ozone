@@ -64,7 +64,7 @@ def quotation_sent(quotation, method=None):
 
 
 def clarification_asked(request, method=None):
-	"""Service Request on_update_after_submit: Ozone's team asks the client to clarify it."""
+	"""Service Request on_update: Ozone's team asks the client to clarify it."""
 	if _became(request, "status", "Require Clarification"):
 		notify(
 			request.request_from,

@@ -205,20 +205,35 @@ export type EstablishmentInput = Pick<
 	"industry" | "market_segment" | "website"
 >
 
-/** A request's life: Draft (the producer's to change), then Ozone's team's. */
+/** A request's life: Draft (the producer's to change), then Ozone's team's; it ends Withdrawn, Rejected or Expired, or
+ *  moves on to its quotation and contract (naqel's request_status). */
 export type RequestStatus =
 	| "Draft"
-	| "Under Process"
+	| "Open"
 	| "Require Clarification"
 	| "Clarified"
 	| "Quotation"
-	| "Contract Quotation"
 	| "Contract"
-	| "Cancelled"
+	| "Withdrawn"
+	| "Rejected"
+	| "Expired"
 
-/** A quotation Ozone's team has sent: Open (waiting for the producer's answer), Accepted or Rejected; Contract once its
- *  contract is submitted. */
-export type QuotationStatus = "Open" | "Accepted" | "Rejected" | "Contract"
+/** A quotation Ozone's team has sent: Open, or Revised when sent again (waiting for the producer's answer), then its
+ *  answer; Expired once its Valid Till passes unanswered; Contract once its contract is submitted (naqel's
+ *  CLIENT_STATUSES). */
+export type QuotationStatus =
+	| "Open"
+	| "Revision Requested"
+	| "Revised"
+	| "Accepted"
+	| "Rejected"
+	| "Expired"
+	| "Contract"
+
+/** The quotation waits for the producer's answer (naqel's AWAITING_CLIENT). */
+export function awaitsAnswer(status: QuotationStatus): boolean {
+	return status === "Open" || status === "Revised"
+}
 
 export interface QuotationSummary {
 	name: string

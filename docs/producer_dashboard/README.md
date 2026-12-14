@@ -32,7 +32,7 @@ See also [notifications.md](notifications.md): what tells the producer in its da
 | Part | Covers | State |
 | --- | --- | --- |
 | Server | Who a producer is, access rules, the `ozone.api.auth`, `ozone.api.portal` and `ozone.api.site` endpoints, the Lead → Customer carry-over | Done |
-| SPA | Sign-up, the login pages' redirects, the dashboard frame, Overview, My details (with a picture), Establishment, Facilities (address, map, credentials, activity), Service requests (with waste types and annexes; drafts edited and submitted; the clarification comments) | Done |
+| SPA | Sign-up, the login pages' redirects, the dashboard frame, Overview, My details (with a picture), Establishment, Facilities (address, map, credentials, activity), Service requests (with waste types and annexes; drafts edited and sent; the clarification comments) | Done |
 | Next | Quotations and contracts pages (listed as "soon"); server tests (below) | |
 
 ## Before producers can sign up and add facilities
@@ -46,12 +46,12 @@ See also [notifications.md](notifications.md): what tells the producer in its da
   first.
 - **Requests:** a Service Setup for the service and the facility's activity, with default wastes for
   each waste type (naqel requires them).
-- **Request lifecycle:** a request is a Draft the producer can change until it submits it; then it is Under
-  Process. A desk user who may write Service Requests asks for clarification when needed (Require
+- **Request lifecycle:** a request is a Draft the producer can change until it sends it; then it is Open (never
+  submitted: naqel works it by status, `naqel.utils.request_status`). A desk user who may write Service Requests asks for clarification when needed (Require
   Clarification, with the question added to the comments), the producer answers in the dashboard (which marks it
   Clarified: only the client's answer does), and the desk makes the Service Quotation (the request becomes
   Quotation). The desk calculates and
-  prices it, then sends it to the client (Open), who accepts or rejects it (a rejection's reason goes into its comments; the client only reads them otherwise). See naqel's
+  prices it, then sends it to the client (Open, or Revised when sent again), who accepts or rejects it (a rejection's reason goes into its comments and Withdraws the request; the client only reads them otherwise). See naqel's
   `docs/modules/naqel_contracting/service_request.md`.
 - **Documents:** each Service lists the documents it requires (Service → Registration Documents). The
   first request for a facility asks for one of them, with its number and uploaded file, and saves it in the

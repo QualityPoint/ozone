@@ -7,6 +7,7 @@ import frappe
 from frappe import _
 from frappe.utils import flt
 from naqel.naqel_contracting.doctype.service_quotation.service_quotation import (
+	AWAITING_CLIENT,
 	CLIENT_STATUSES,
 )
 from naqel.utils.contract.contract_status import (
@@ -116,7 +117,8 @@ def _next_steps(facilities, requests, quotations, contracts) -> list[dict]:
 			"currency": row.currency,
 		}
 		for row in quotations
-		if row.status == "Open"
+		# Open, or Revised after a revision request (task CON-S003)
+		if row.status in AWAITING_CLIENT
 	]
 	for kind, status in (("clarification", "Require Clarification"), ("draft", "Draft")):
 		steps += [

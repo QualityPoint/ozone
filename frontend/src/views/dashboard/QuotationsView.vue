@@ -14,7 +14,7 @@
 
     <ul v-else class="mt-8 space-y-3">
       <li v-for="request in requests" :key="request.name" class="dash-rise">
-        <BaseCard :class="['p-5', request.quotations.some((q) => q.status === 'Open') ? 'ring-2 ring-brand-red/60' : '']">
+        <BaseCard :class="['p-5', request.quotations.some((q) => awaitsAnswer(q.status)) ? 'ring-2 ring-brand-red/60' : '']">
           <div class="flex min-w-0 gap-4">
             <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-site-hover text-brand-green dark:text-brand-leaf">
               <LucideReceipt class="size-5" aria-hidden="true" />
@@ -68,6 +68,7 @@ import {
 	type QuotationDetail,
 	type QuotationSummary,
 	type ServiceRequest,
+	awaitsAnswer,
 	getQuotations,
 } from "@/services/portal"
 import type { LocaleCode } from "@/types"
@@ -92,7 +93,7 @@ onMounted(async () => {
 // A quotation's details: open while it waits for the producer's answer, else when opened.
 const panels = reactive<Record<string, boolean>>({})
 function quotationOpen(quotation: QuotationSummary): boolean {
-	return panels[quotation.name] ?? quotation.status === "Open"
+	return panels[quotation.name] ?? awaitsAnswer(quotation.status)
 }
 
 /** An answer given (here or elsewhere): the quotation shows its new status, and stays open. */

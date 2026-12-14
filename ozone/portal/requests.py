@@ -1,10 +1,10 @@
 """The producer's service requests: the list, the form to raise one for a facility, and what each
 facility has led to (docs/producer_dashboard/api.md).
 
-A request is a Draft the producer can change until it submits it; then it is Under Process, the
-transporter's sales team's. The team may ask for clarification, which the producer answers in the
-request's comments, before making its quotation. The producer gives what only it
-knows: the facility (and, for a composite facility, the annexes it covers), the service, its size in
+A request is a Draft the producer can change until it sends it; then it is Open, the transporter's sales
+team's. It is never submitted: naqel works it by status (naqel.utils.request_status). The team may ask for
+clarification, which the producer answers in the request's comments, before making its quotation. The
+producer gives what only it knows: the facility (and, for a composite facility, the annexes it covers), the service, its size in
 the Service Setup's unit, the wastes of each waste type (the setup's defaults stay; others may be
 added), when the service starts and for how long, and the license it holds when the service grants
 one. The Service Setup and the activity come from the facility and the service
@@ -30,6 +30,15 @@ from naqel.utils.registration import (
 	facility_document,
 	registration_documents,
 	set_registration_document,
+)
+from naqel.utils.request_status import (
+	CLARIFIED,
+	CONTRACT,
+	DRAFT,
+	OPEN,
+	QUOTATION,
+	REQUIRE_CLARIFICATION,
+	change_status,
 )
 from naqel.utils.service_term import (
 	DURATION_BASED,
@@ -60,8 +69,8 @@ LICENSE_STATUSES = ("New Issue", "Renewal")
 
 # A request that has turned into a quotation moves to the Quotations page (portal/quotations.py: get_quotations),
 # and one its contract follows to the Contracts page (portal/contracts.py)
-QUOTED = "Quotation"
-MOVED_ON = (QUOTED, "Contract Quotation", "Contract")
+QUOTED = QUOTATION
+MOVED_ON = (QUOTATION, CONTRACT)
 
 
 def get_service_requests(
@@ -135,7 +144,7 @@ def get_request_form(
 	if other := open_request(site.name, service.name, exclude=name):
 		frappe.throw(
 			_(
-				"This facility already has a request for this service ({0}). You can raise another once it is cancelled."
+				"This facility already has a request for this service ({0}). You can raise another once it ends: withdrawn, rejected or expired, or under contract."
 			).format(other)
 		)
 	configuration = _service_setup(service_type, site)
@@ -188,8 +197,8 @@ def get_request_form(
 
 def save_service_request(producer: frappe._dict, data: dict) -> dict:
 	"""A Draft request from the producer's party for one of its facilities: a new one, or a change to one of
-	its drafts (`name`). With `submit`, it is then submitted: Under Process, the sales team's to review, and
-	no longer the producer's to change."""
+	its drafts (`name`). With `submit`, it is then sent: Open, the sales team's to review, and no longer the
+	producer's to change."""
 	values = pick(data, REQUEST_FIELDS)
 	site = own_doc("Facility", values.get("facility"), producer)
 	service = _service(values.get("service_type"))
@@ -275,7 +284,8 @@ def save_service_request(producer: frappe._dict, data: dict) -> dict:
 	request.flags.ignore_permissions = True
 	request.save()
 	if data.get("submit"):
-		request.submit()
+		# Sent by status, never submitted (naqel's request_status, CON-P004 rule 2; task CON-S003)
+		change_status(request, OPEN, client=True)
 	return {"name": request.name, "requests": get_service_requests(producer)}
 
 
@@ -293,8 +303,8 @@ def get_service_request(producer: frappe._dict, name: str) -> dict:
 		),
 		"facility_title": frappe.db.get_value("Facility", request.facility, "facility_name")
 		or request.facility,
-		"can_edit": request.docstatus == 0,
-		"can_reply": request.status == "Require Clarification",
+		"can_edit": request.status == DRAFT,
+		"can_reply": request.status == REQUIRE_CLARIFICATION,
 		"values": {
 			**{field: request.get(field) for field in REQUEST_FIELDS},
 			"facility_uoms": [{"uom": row.uom, "uom_value": row.uom_value} for row in request.facility_uoms],
@@ -311,24 +321,23 @@ def get_service_request(producer: frappe._dict, name: str) -> dict:
 
 
 def submit_service_request(producer: frappe._dict, name: str) -> dict:
-	"""Send one of the producer's drafts to the sales team: Under Process, and no longer the producer's
-	to change. Its checks run again (ServiceRequest.validate)."""
+	"""Send one of the producer's drafts to the sales team: Open, and no longer the producer's to change. Its
+	checks run again (ServiceRequest.validate); naqel's change_status decides the move (CON-P004 rule 2)."""
 	request = _draft(name, producer)
-	request.flags.ignore_permissions = True
-	request.submit()
+	change_status(request, OPEN, client=True)
 	return {"name": request.name, "requests": get_service_requests(producer)}
 
 
 def clarify_request(producer: frappe._dict, name: str, text: str, files: list[str] | None = None) -> dict:
 	"""The producer's answer to the clarification the sales team asked: its text and the files it uploaded
 	for it, in the request's comments (the Desk shows them in its timeline). Sending it makes the request
-	Clarified (naqel's ServiceRequest.clarify), for the team to ask again or quote it. The request as
+	Clarified, for the team to ask again or quote it (naqel's change_status, CON-P004 rule 4). The request as
 	get_service_request reads it."""
 	request = own_doc("Service Request", name, producer)
-	if request.status != "Require Clarification":
+	if request.status != REQUIRE_CLARIFICATION:
 		frappe.throw(_("You can write here while the request requires clarification."))
 	comments.post(request, text, files)
-	request.clarify()
+	change_status(request, CLARIFIED, client=True)
 	return get_service_request(producer, name)
 
 
@@ -410,8 +419,8 @@ def get_facility_activity(producer: frappe._dict, facility: str) -> dict:
 
 def _draft(name: str, producer: frappe._dict):
 	request = own_doc("Service Request", name, producer)
-	if request.docstatus != 0:
-		frappe.throw(_("This request has been submitted; it can't be changed."))
+	if request.status != DRAFT:
+		frappe.throw(_("This request has been sent; it can't be changed."))
 	return request
 
 

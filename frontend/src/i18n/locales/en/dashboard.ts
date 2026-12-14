@@ -280,6 +280,7 @@ export default {
 		preparing: "Ozone's team is preparing your quotation.",
 		status: {
 			Open: "Awaiting your answer",
+			Revised: "Revised: awaiting your answer",
 			Accepted: "Accepted",
 			Rejected: "Rejected",
 			Contract: "Contracted",

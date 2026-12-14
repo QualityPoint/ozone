@@ -272,6 +272,7 @@ export default {
 		preparing: "يُعدّ فريق أوزون عرض السعر لطلبك.",
 		status: {
 			Open: "بانتظار ردك",
+			Revised: "معدَّل: بانتظار ردك",
 			Accepted: "مقبول",
 			Rejected: "مرفوض",
 			Contract: "متعاقد عليه",

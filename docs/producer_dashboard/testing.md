@@ -11,9 +11,20 @@
 cd frontend && yarn type-check && npx biome check . && yarn test:run
 ```
 
-**Server tests:** hawya's (`test_auth`, `test_producer`, `test_portal_*`, with the `producers.py` builders) are not
-ported yet. ozone is installed only on naqel.local, a development site where `bench run-tests` must not run
-(ERPNext's test bootstrap commits test companies and settings). They need a test site with naqel and ozone.
+**Server tests** run on a test site with naqel and ozone (naqel-test.local), never on naqel.local, a development site
+(ERPNext's test bootstrap commits test companies and settings):
+
+| Where | What |
+| --- | --- |
+| `ozone/tests/test_requests.py` | Send makes a Draft Open, never submitted; only a Draft is changed; an answer makes it Clarified; the producer is alerted when asked to clarify |
+| `ozone/tests/test_quotations.py` | An Open or Revised quotation accepted, or rejected with its reason (one comment, the request Withdrawn); no reason, past its Valid Till or another decision refused |
+
+They work on naqel's bare CRM rows (`naqel/tests/crm.py`) for a producer of its `_Test Customer`
+(`ozone/tests/utils.py`), each test rolled back. hawya's `test_producer` and `test_portal_*` are not ported yet.
+
+```bash
+bench --site naqel-test.local run-tests --app ozone
+```
 
 ## Manual (2026-10-15)
 
