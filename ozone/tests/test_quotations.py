@@ -157,11 +157,12 @@ class TestQuotationAnswers(PortalTestCase):
 
 	def test_a_rejection_recorded_on_the_clients_behalf_shows_its_note(self):
 		name, _request = self.quotation("Revised")
+		# The desk user's role is the one Naqel Settings names for answering on the client's behalf (rolled back)
+		frappe.db.set_single_value("Naqel Settings", "quotation_acceptance_role", "Sales User")
 		frappe.set_user(DESK_USER)
-		with patch.object(service_quotation, "can_accept_on_client_behalf", return_value=True):
-			frappe.get_doc("Service Quotation", name).answer_on_client_behalf(
-				"Rejected", "Phoned: the site is too far.\nThey will write."
-			)
+		frappe.get_doc("Service Quotation", name).answer_on_client_behalf(
+			"Rejected", "Phoned: the site is too far.\nThey will write."
+		)
 		self.as_portal_user()
 		self.assertEqual(
 			get_quotation(self.producer, name)["reason"], "Phoned: the site is too far.\nThey will write."
