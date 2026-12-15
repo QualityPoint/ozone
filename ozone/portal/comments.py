@@ -53,21 +53,6 @@ def _comment(doc, row, from_team: bool) -> dict:
 	}
 
 
-def message(content: str | None) -> str:
-	"""A status comment's message alone, as plain text: without its leading status label (naqel's
-	add_status_comment writes "<b>Status</b>: message") and without the links that go with it."""
-	soup = BeautifulSoup(content or "", "html.parser")
-	for link in soup.find_all("a"):
-		link.decompose()
-	first = next(
-		(node for node in soup.contents if cstr(node.get_text() if node.name else node).strip()), None
-	)
-	if first is not None and first.name == "b" and cstr(first.next_sibling).lstrip().startswith(":"):
-		first.next_sibling.replace_with(cstr(first.next_sibling).lstrip()[1:])
-		first.decompose()
-	return _plain_text(soup)
-
-
 # The elements that start a line of their own (Frappe's comment editor writes paragraphs, lists, quotes and code)
 BLOCKS = ("p", "div", "li", "ul", "ol", "blockquote", "pre", "h1", "h2", "h3", "h4", "h5", "h6", "tr")
 

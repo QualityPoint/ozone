@@ -8,8 +8,6 @@ the container type only when the collection deploys one at the facility. The pro
 quotation (accepts it, asks for a revision, or rejects it) and reads its comments with the team, but doesn't write
 there: the message an answer needs is the one comment it adds (questions go through the request's clarification)."""
 
-import json
-
 import frappe
 from frappe import _
 from frappe.utils import cint, cstr, flt
@@ -49,8 +47,8 @@ def awaits_answer(quotation) -> bool:
 
 def request_quotations(producer: frappe._dict, requests: list[str]) -> dict[str, list[dict]]:
 	"""The quotations the producer answers, by request: {request: [{name, status, status_label, grand_total,
-	currency, valid_till, can_decide, reason}]}, newest first; `reason` is a Rejected one's (rejection_reason). Not
-	the submitted ones: those are on the Contracts page (portal/contracts.py)."""
+	currency, valid_till, can_decide, reason}]}, newest first; `reason` is a Rejected one's, naqel's Rejection Reason
+	(task CON-S012). Not the submitted ones: those are on the Contracts page (portal/contracts.py)."""
 	if not requests:
 		return {}
 	out: dict[str, list[dict]] = {}
@@ -70,6 +68,7 @@ def request_quotations(producer: frappe._dict, requests: list[str]) -> dict[str,
 			"grand_total",
 			"currency",
 			"valid_till",
+			"rejection_reason",
 		],
 		order_by="creation desc",
 	):
@@ -83,7 +82,7 @@ def request_quotations(producer: frappe._dict, requests: list[str]) -> dict[str,
 				"currency": row.currency,
 				"valid_till": row.valid_till,
 				"can_decide": awaits_answer(row),
-				"reason": rejection_reason(row.name) if row.status == "Rejected" else None,
+				"reason": (row.rejection_reason or None) if row.status == "Rejected" else None,
 			}
 		)
 	return out
@@ -112,40 +111,6 @@ def get_quotations(producer: frappe._dict) -> list[dict]:
 		if request.name not in submitted
 		and (request.status == QUOTED or (request.quotations and request.quotations[0]["status"] in ENDED))
 	]
-
-
-def rejection_reason(name: str) -> str | None:
-	"""Why a Rejected quotation was rejected: the comment its rejection wrote (naqel's set_client_decision, or the
-	note recorded on the client's behalf, answer_on_client_behalf), the first after the save that made it Rejected.
-	Its message alone, without the status label or the client's letter (CON-P005 rule 10; CON-P001 rule 10)."""
-	since = next(
-		(
-			version.creation
-			for version in frappe.get_all(
-				"Version",
-				filters={"ref_doctype": "Service Quotation", "docname": name},
-				fields=["creation", "data"],
-				order_by="creation desc",
-			)
-			if ["status", "Rejected"]
-			in [change[::2] for change in json.loads(version.data or "{}").get("changed", [])]
-		),
-		None,
-	)
-	if not since:
-		return None
-	content = frappe.db.get_value(
-		"Comment",
-		{
-			"reference_doctype": "Service Quotation",
-			"reference_name": name,
-			"comment_type": "Comment",
-			"creation": [">=", since],
-		},
-		"content",
-		order_by="creation asc",
-	)
-	return comments.message(content) or None
 
 
 def get_quotation(producer: frappe._dict, name: str) -> dict:
@@ -190,8 +155,9 @@ def get_quotation(producer: frappe._dict, name: str) -> dict:
 		"report": _report(quotation),
 		"can_decide": quotation.docstatus == 0 and awaits_answer(quotation),
 		"can_reply": False,
-		# Why it was rejected, the producer's or recorded on its behalf (CON-P005 rule 10; task CON-S008)
-		"reason": rejection_reason(quotation.name) if quotation.status == "Rejected" else None,
+		# Why it was rejected, the producer's or recorded on its behalf: naqel's Rejection Reason (CON-P005 rule 10;
+		# tasks CON-S008, CON-S012)
+		"reason": (quotation.rejection_reason or None) if quotation.status == "Rejected" else None,
 		"comments": comments.thread(quotation),
 	}
 

@@ -8,13 +8,14 @@ hooks, then the Version), as naqel's own tests do."""
 from unittest.mock import patch
 
 import frappe
+from bs4 import BeautifulSoup
 from frappe.tests import UnitTestCase
 from frappe.utils import add_days, nowdate
 from naqel.naqel_contracting.doctype.service_quotation import service_quotation
 from naqel.naqel_contracting.doctype.service_quotation.service_quotation import ServiceQuotation
 from naqel.tests.crm import quotation, request
 
-from ozone.portal.comments import message
+from ozone.portal.comments import _plain_text
 from ozone.portal.overview import get_overview
 from ozone.portal.quotations import decide_quotation, get_quotation, get_quotations
 from ozone.tests.utils import DESK_USER, PORTAL_USER, PortalTestCase
@@ -23,10 +24,13 @@ AWAITING = ("Open", "Revised")
 
 
 def saved(doc, *args, **kwargs):
-	"""The save once the status is set, as Document.save runs it: the status written, then on_update with its hooks
-	(sync_request_status moves the request; Ozone's quotation_sent alerts), then the Version of the change."""
+	"""The save once the status is set, as Document.save runs it: the status and a rejection's reason written (naqel's
+	answers set both; CON-S011), then on_update with its hooks (sync_request_status moves the request; Ozone's
+	quotation_sent alerts), then the Version of the change."""
 	doc.load_doc_before_save()
-	frappe.db.set_value(doc.doctype, doc.name, "status", doc.status)
+	frappe.db.set_value(
+		doc.doctype, doc.name, {"status": doc.status, "rejection_reason": doc.rejection_reason}
+	)
 	doc.run_method("on_update")
 	doc.save_version()
 
@@ -163,6 +167,22 @@ class TestQuotationAnswers(PortalTestCase):
 			get_quotation(self.producer, name)["reason"], "Phoned: the site is too far.\nThey will write."
 		)
 
+	def test_the_reason_is_naqels_field_whatever_the_comments_say(self):
+		# naqel's Rejection Reason is what the portal shows, in the list and the panel; the comments are the thread
+		# only (CON-Q046, CON-Q048; task CON-S012)
+		name, service_request = self.quotation("Rejected", request_status="Withdrawn")
+		frappe.db.set_value("Service Quotation", name, "rejection_reason", "The site is too far.")
+		frappe.get_doc("Service Quotation", name).add_comment("Comment", "<b>Rejected</b>: Another reason.")
+		self.as_portal_user()
+		self.assertEqual(get_quotation(self.producer, name)["reason"], "The site is too far.")
+		(row,) = {r.name: r for r in get_quotations(self.producer)}[service_request].quotations
+		self.assertEqual(row["reason"], "The site is too far.")
+		# A reason left on a quotation no longer Rejected isn't shown
+		frappe.set_user("Administrator")
+		frappe.db.set_value("Service Quotation", name, "status", "Expired")
+		self.as_portal_user()
+		self.assertIsNone(get_quotation(self.producer, name)["reason"])
+
 	def test_ended_quotations_stay_listed(self):
 		rejected, withdrawn = self.quotation("Open")
 		expired, expired_request = self.quotation(
@@ -214,30 +234,18 @@ class TestQuotationAnswers(PortalTestCase):
 		self.assertNotIn(past, steps)
 
 
-class TestCommentMessage(UnitTestCase):
-	"""A comment's message alone, as the Quotations page quotes a rejection's reason."""
+class TestCommentText(UnitTestCase):
+	"""A comment of the thread as plain text: its lines and blank lines kept, a status in bold kept on its line."""
 
-	def test_drops_the_status_label(self):
-		self.assertEqual(message("<b>Rejected</b>: Too far."), "Too far.")
-		self.assertEqual(
-			message("<b>Revision Requested</b>: Two containers<br>every other day"),
-			"Two containers\nevery other day",
-		)
-
-	def test_drops_the_links_of_a_note_on_the_clients_behalf(self):
-		self.assertEqual(
-			message('Phoned.<br>They will write.<p><a href="/private/files/letter.pdf">letter.pdf</a></p>'),
-			"Phoned.\nThey will write.",
-		)
+	def text(self, content: str) -> str:
+		return _plain_text(BeautifulSoup(content, "html.parser"))
 
 	def test_keeps_its_lines_and_blank_lines(self):
-		self.assertEqual(message("<blockquote>Quoted</blockquote><p>Answer</p>"), "Quoted\nAnswer")
-		self.assertEqual(message("<pre>code</pre>\n<p>after</p>"), "code\nafter")
-		self.assertEqual(message("<p>first</p>\n<p>second</p>"), "first\nsecond")
-		self.assertEqual(message("a<br><br>b"), "a\n\nb")
-		self.assertEqual(message("a<br><br><br><br>b"), "a\n\nb")
+		self.assertEqual(self.text("<blockquote>Quoted</blockquote><p>Answer</p>"), "Quoted\nAnswer")
+		self.assertEqual(self.text("<pre>code</pre>\n<p>after</p>"), "code\nafter")
+		self.assertEqual(self.text("<p>first</p>\n<p>second</p>"), "first\nsecond")
+		self.assertEqual(self.text("a<br><br>b"), "a\n\nb")
+		self.assertEqual(self.text("a<br><br><br><br>b"), "a\n\nb")
 
-	def test_keeps_a_message_without_a_label(self):
-		self.assertEqual(message("No label here"), "No label here")
-		self.assertEqual(message("<b>Note</b> kept in bold"), "Note kept in bold")
-		self.assertEqual(message(None), "")
+	def test_keeps_a_status_in_bold_on_its_line(self):
+		self.assertEqual(self.text("<b>Rejected</b>: Too far."), "Rejected: Too far.")
