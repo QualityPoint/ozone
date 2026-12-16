@@ -11,10 +11,10 @@ nothing is e-mailed.
 | A quotation sent to the producer (Open), waiting for its answer | Service Quotation `on_update`: `quotation_sent` | Quotations |
 | A quotation sent again revised (Revised) after the producer asked for a revision, with its own message (CON-P008 rule 1) | Service Quotation `on_update`: `quotation_sent` | Quotations |
 | A Service Request it is asked to clarify | Service Request `on_update` (never submitted: naqel works it by status): `clarification_asked` | Requests |
-| A contract awaiting its payment: its Sales Order submitted, its Service requiring an advance or a full payment | Sales Order `on_submit`: `contract_awaits_payment` | Contracts |
-| A payment received against a contract's Sales Order | Payment Entry `on_submit`: `payment_received` | Contracts |
 | A contract issued (submitted) | Service Contract `on_submit`: `contract_issued` | Contracts |
-| A contract renewed (a new period, the previous one archived) | Service Contract `on_update_after_submit`: `contract_renewed` | Contracts |
+
+No alert for a contract's payment or renewal until the contract's own payment and renewal are built (CON-S024; CON-S019,
+CON-S018).
 
 ## How
 
@@ -31,6 +31,6 @@ nothing is e-mailed.
 
 ## Checked on naqel.local (2026-10-27, rolled back)
 
-A Website User with Arabic as its language, in a Customer's Portal Users: a quotation sent, a request asked to clarify,
-the contract's Sales Order submitted (awaiting 1,800), a payment of 1,800 and the contract submitted each wrote one
-Alert in Arabic, in its section; the API listed 5 unread, 4 after one was read, 0 after all; no e-mail queued.
+A Website User with Arabic as its language, in a Customer's Portal Users: a quotation sent, a request asked to clarify
+and a contract submitted each wrote one Alert in Arabic, in its section; the API counted them unread, one fewer after
+one was read, none after all; no e-mail queued. The issued alert is tested in `ozone/tests/test_contracts.py`.

@@ -1,8 +1,8 @@
 <template>
   <!-- A contract as it prints (ozone/portal/contracts.py: get_contract_print): its letter head, parties, terms and
-       collection plan, marked DRAFT while Ozone's team prepares it. An issued one waiting for the producer's signature
-       (can_sign) is signed below it: the producer agrees to its terms, writes its name and signs on the pad
-       (sign_contract: naqel's utils/contract/signature). Print prints it from the browser, whose print dialog also
+       collection plan. An issued one waiting for the producer's signature (can_sign) is signed below it: the
+       producer agrees to its terms, writes its name and signs on the pad (sign_contract: naqel's
+       utils/contract/signature). Print prints it from the browser, whose print dialog also
        saves it as a PDF. A native dialog: Escape and the close button close it. -->
   <dialog
     ref="dialog"
@@ -55,11 +55,10 @@
 
       <!-- Signing -->
       <aside
-        v-if="canSign || isDraft"
+        v-if="canSign"
         class="shrink-0 border-t border-site-line p-5 lg:w-80 lg:overflow-y-auto lg:border-s lg:border-t-0"
       >
-        <p v-if="!canSign" class="text-caption text-site-muted">{{ t("dashboard.contracts.document.draftNote") }}</p>
-        <form v-else class="space-y-4" @submit.prevent="sign">
+        <form class="space-y-4" @submit.prevent="sign">
           <div>
             <h2 class="font-extrabold text-site-heading">{{ t("dashboard.contracts.sign.title") }}</h2>
             <p class="mt-1 text-caption text-site-muted">{{ t("dashboard.contracts.sign.intro") }}</p>
@@ -117,8 +116,6 @@ const props = defineProps<{
 	name: string
 	/** Issued and waiting for the producer's signature. */
 	canSign: boolean
-	/** Still being prepared (awaiting its payment): read only. */
-	isDraft: boolean
 }>()
 const emit = defineEmits<{
 	close: []

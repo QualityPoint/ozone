@@ -1,26 +1,12 @@
 """The producer's contracts (docs/producer_dashboard/api.md): each quotation it accepted that the team has
 submitted, and each request the team contracts straight away (its Service allows it), with the Service Contract that
 follows it ("being prepared" until the team issues one), and any other contract of its Customer. A contract still in
-Draft is the team's and isn't shown, unless it awaits the producer's payment (its Service requires an advance or a full
-payment, and its Sales Order is submitted): the producer pays it here (pay_contract), online through its Payment
-Request. A cancelled one isn't shown."""
+Draft is the team's and isn't shown, nor is a cancelled one. The portal takes no payment until CON-S019 builds the
+contract's own (CON-S024: naqel's Sales Order path is gone, CON-P011 rule 5)."""
 
 import frappe
 from frappe import _
-from frappe.utils import cint, flt
-from naqel.utils.contract.contract_status import (
-	AWAITING_PAYMENT,
-	PAYMENT_STATUSES,
-)
-from naqel.utils.contract.payment_request import (
-	amount_to_pay,
-	can_pay_online,
-	contract_payment_url,
-)
-from naqel.utils.contract.sales_order import (
-	received_payment,
-	required_payment,
-)
+from frappe.utils import flt
 from naqel.utils.contract.signature import (
 	can_sign,
 )
@@ -34,17 +20,12 @@ from naqel.utils.service_term import (
 from ozone.portal import own_doc, status_color
 from ozone.producer import owned_names
 
-# A draft awaiting the producer's payment, or with it received while the team issues it, has a status of its own
-# (naqel's contract_status.PAYMENT_STATUSES) and shows
 HIDDEN_STATUSES = ("Draft", "Cancelled")
 CONTRACT_FIELDS = [
 	"name",
 	"docstatus",
 	"status",
 	"company",
-	"sales_order",
-	"payment_requirement",
-	"advance_payment_percentage",
 	"rounded_total",
 	"grand_total",
 	"contract_date",
@@ -159,15 +140,8 @@ def get_contracts(producer: frappe._dict) -> list[dict]:
 
 
 def _shown(contract) -> bool:
-	"""Issued, or a draft taking the producer's payment (Awaiting Payment, Payment Received): not a plain Draft, nor
-	Cancelled."""
+	"""Issued: not a Draft, nor Cancelled."""
 	return contract.status not in HIDDEN_STATUSES
-
-
-def _pays_first(contract) -> bool:
-	"""A draft whose Service requires a payment before it is issued, with its Sales Order submitted: the producer pays
-	it here, and sees it received while the team issues the contract."""
-	return contract.docstatus == 0 and contract.status in PAYMENT_STATUSES
 
 
 def _issued(document_type: str, names: list[str]) -> dict:
@@ -204,9 +178,8 @@ def _entry(
 
 
 def _contract(contract) -> dict:
-	"""A contract as the producer sees it; a draft taking its payment says how much, and whether it pays online. An
-	issued one waiting for the producer's signature can be signed (can_sign); a signed one says by whom and when."""
-	pays_first = _pays_first(contract)
+	"""A contract as the producer sees it, with no payment until CON-S019. One waiting for the producer's signature can
+	be signed (can_sign); a signed one says by whom and when."""
 	return {
 		"name": contract.name,
 		"status": contract.status,
@@ -215,30 +188,11 @@ def _contract(contract) -> dict:
 		"contract_date": contract.contract_date,
 		"can_sign": can_sign(contract),
 		"signed": bool(contract.is_signed) and {"signee": contract.signee, "signed_on": contract.signed_on},
-		"payment": pays_first
-		and {
-			"requirement": contract.payment_requirement,
-			"requirement_label": _(contract.payment_requirement),
-			"required": required_payment(contract),
-			"received": received_payment(contract),
-			"to_pay": amount_to_pay(contract),
-			"currency": contract.currency,
-			"can_pay_online": contract.status == AWAITING_PAYMENT and can_pay_online(contract),
-		},
 	}
 
 
-def pay_contract(producer: frappe._dict, name: str) -> dict:
-	"""The checkout the producer pays its contract's required payment at (`{url}`): its Payment Request's, made for
-	what is still required (naqel.utils.contract.payment_request)."""
-	contract = own_doc("Service Contract", name, producer)
-	if not can_pay_online(contract):
-		frappe.throw(_("This contract can't be paid online."), title=_("No Online Payment"))
-	return {"url": contract_payment_url(contract.name)}
-
-
 def _own_contract(producer: frappe._dict, name: str):
-	"""One of the producer's contracts that it sees (_shown): issued, or a draft taking its payment."""
+	"""One of the producer's contracts that it sees (_shown): issued."""
 	contract = own_doc("Service Contract", name, producer)
 	if not _shown(contract):
 		frappe.throw(_("Not permitted."), frappe.PermissionError)
@@ -246,8 +200,8 @@ def _own_contract(producer: frappe._dict, name: str):
 
 
 def get_contract_print(producer: frappe._dict, name: str) -> dict:
-	"""The contract as it prints (`{html}`): its default print format under its letter head, marked DRAFT while the
-	team hasn't issued it, so the producer reads what it pays for and what it signs."""
+	"""The contract as it prints (`{html}`): its default print format under its letter head, so the producer reads
+	what it signs."""
 	return {"html": _print(_own_contract(producer, name))}
 
 
@@ -274,4 +228,3 @@ def sign_contract(producer: frappe._dict, name: str, signee: str, signature: str
 	contract = _own_contract(producer, name)
 	sign_service_contract(contract.name, signee, signature)
 	return get_contracts(producer)
-

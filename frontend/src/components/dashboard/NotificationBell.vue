@@ -1,7 +1,7 @@
 <template>
   <!-- The producer's notifications (ozone/portal/notifications.py): what Ozone's team did on its records (a quotation
-       sent, a clarification asked, a contract awaiting its payment, a payment received, a contract issued or
-       renewed). The bell shows how many are unread; each one opens its page and is marked read. -->
+       sent, a clarification asked, a contract issued). The bell shows how many are unread; each one opens its
+       page and is marked read. -->
   <div ref="root" class="relative">
     <button
       type="button"

@@ -10,7 +10,6 @@ The dashboard's files under `frontend/src/`, each with its role. Routes, the loo
 | `views/dashboard/OverviewView.vue` | The producer's stage (Lead or Customer) and name, its next step, the journey, what also waits, the latest contracts and recent activity (see [frontend.md](frontend.md), The look) |
 | `components/dashboard/JourneyStage.vue` | One stage of the journey on the overview: its place, its count (counting up), its latest record |
 | `stores/dashboard.ts` | The overview (`get_overview`), loaded by the layout on every page; `waiting`: the pages where something waits |
-| `composables/usePayContract.ts` | Opens a contract's checkout (`pay_contract`), for the overview and the Contracts page |
 | `views/dashboard/ProfileView.vue` | My account (name, mobile), the party (read-only), addresses (add, edit) |
 | `views/dashboard/EstablishmentView.vue` | The establishment: read-only details, and industry, market segment, website |
 | `views/dashboard/FacilitiesView.vue` | The facility tree (annexes under their composite facility) with each one's activity and a link to request a service, and the form: details, address, location (pasted or on the map), credentials |

@@ -69,7 +69,6 @@ export default {
 			label: "Your next step",
 			more: "Also waiting for you",
 			open: "Open",
-			payment: "Pay to have your contract issued",
 			sign: "Sign your contract",
 			quotation: "Answer your quotation",
 			revised: "Answer your revised quotation",
@@ -229,19 +228,6 @@ export default {
 		none: "No contracts yet. A contract follows a quotation you accept: see",
 		preparing: "Contract being prepared",
 		details: "Quotation details",
-		payment: {
-			title: "Before your contract is issued",
-			required: "Required",
-			received: "Received",
-			toPay: "To pay",
-			pay: "Pay now",
-			paying: "Opening the payment…",
-			failed:
-				"The payment couldn't be opened. Try again, or contact Ozone's team.",
-			offline: "Ozone's team will tell you how to pay this amount.",
-			issuing:
-				"Your payment is received: Ozone's team is issuing your contract.",
-		},
 		/** The contract as it prints, and the producer's signature on it (ozone/portal/contracts.py). */
 		document: {
 			view: "View contract",
@@ -252,8 +238,6 @@ export default {
 				"Print the contract, or save it as a PDF from the print dialog.",
 			loading: "Loading the contract…",
 			failed: "The contract couldn't be loaded. Try again.",
-			draftNote:
-				"This is the contract being prepared: you sign it once Ozone's team issues it.",
 		},
 		sign: {
 			action: "Review and sign",

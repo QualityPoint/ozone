@@ -2,8 +2,8 @@
   <!-- Contracts (ozone/portal/contracts.py): each quotation the producer accepted that Ozone's team has
        submitted, with the Service Contract that follows it ("being prepared" until the team issues it),
        and any other contract of the producer's Customer; a quotation's details open below it. Each contract
-       opens as it prints (ContractDocument: DRAFT while it awaits its payment), and an issued one waiting
-       for the producer's signature is signed there. `?sign=<contract>` opens it to sign (the overview's
+       opens as it prints (ContractDocument), and an issued one waiting for the producer's signature is
+       signed there; no payment until CON-S019. `?sign=<contract>` opens it to sign (the overview's
        next step). -->
   <section>
     <DashboardHeading :eyebrow="t('dashboard.nav.groups.operations')" :title="t('dashboard.nav.contracts')" :intro="t('dashboard.contracts.intro')" />
@@ -55,47 +55,6 @@
             </div>
           </div>
 
-          <!-- What it requires paid before it is issued (a draft awaiting the producer's payment) -->
-          <div
-            v-if="entry.contract?.payment"
-            class="mt-4 rounded-2xl border-2 border-amber-300 bg-amber-50 p-4 dark:border-amber-700 dark:bg-amber-900/30"
-          >
-            <p class="text-caption font-bold text-site-heading">
-              {{ t("dashboard.contracts.payment.title") }} · {{ entry.contract.payment.requirement_label }}
-            </p>
-            <dl class="mt-2 grid grid-cols-3 gap-3 text-caption">
-              <div>
-                <dt class="text-site-muted">{{ t("dashboard.contracts.payment.required") }}</dt>
-                <dd class="font-bold text-site-heading">{{ money(entry.contract.payment.required, entry.contract.payment.currency) }}</dd>
-              </div>
-              <div>
-                <dt class="text-site-muted">{{ t("dashboard.contracts.payment.received") }}</dt>
-                <dd class="font-bold text-site-heading">{{ money(entry.contract.payment.received, entry.contract.payment.currency) }}</dd>
-              </div>
-              <div>
-                <dt class="text-site-muted">{{ t("dashboard.contracts.payment.toPay") }}</dt>
-                <dd class="font-extrabold text-site-heading">{{ money(entry.contract.payment.to_pay, entry.contract.payment.currency) }}</dd>
-              </div>
-            </dl>
-            <button
-              v-if="entry.contract.payment.can_pay_online"
-              type="button"
-              class="mt-3 inline-flex items-center gap-1.5 rounded-full bg-brand-green px-5 py-2 text-label font-bold text-white transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-leaf disabled:opacity-60"
-              :disabled="paying === entry.contract.name"
-              @click="pay(entry.contract.name)"
-            >
-              <LucideCreditCard class="size-4" aria-hidden="true" />
-              {{ paying === entry.contract.name ? t("dashboard.contracts.payment.paying") : t("dashboard.contracts.payment.pay") }}
-            </button>
-            <p v-else-if="entry.contract.payment.to_pay > 0" class="mt-3 text-caption text-site-muted">
-              {{ t("dashboard.contracts.payment.offline") }}
-            </p>
-            <p v-else class="mt-3 text-caption font-bold text-brand-green dark:text-brand-leaf">
-              {{ t("dashboard.contracts.payment.issuing") }}
-            </p>
-            <BaseNotice v-if="payFailed === entry.contract.name" class="mt-3">{{ t("dashboard.contracts.payment.failed") }}</BaseNotice>
-          </div>
-
           <!-- The contract itself: read it, and sign it once Ozone's team issues it -->
           <div v-if="entry.contract" class="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
             <BaseButton v-if="entry.contract.can_sign" @click="reading = entry.contract">
@@ -143,7 +102,6 @@
       v-if="reading"
       :name="reading.name"
       :can-sign="reading.can_sign"
-      :is-draft="Boolean(reading.payment)"
       @signed="signed"
       @close="reading = null"
     />
@@ -155,7 +113,6 @@ import { computed, onMounted, reactive, ref } from "vue"
 import { useI18n } from "vue-i18n"
 import { useRoute } from "vue-router"
 import LucideBadgeCheck from "~icons/lucide/badge-check"
-import LucideCreditCard from "~icons/lucide/credit-card"
 import LucideFileText from "~icons/lucide/file-text"
 import LucideHandshake from "~icons/lucide/handshake"
 import LucideHourglass from "~icons/lucide/hourglass"
@@ -168,7 +125,6 @@ import BaseNotice from "@/components/base/BaseNotice.vue"
 import ContractDocument from "@/components/dashboard/ContractDocument.vue"
 import DashboardHeading from "@/components/dashboard/DashboardHeading.vue"
 import QuotationPanel from "@/components/dashboard/QuotationPanel.vue"
-import { usePayContract } from "@/composables/usePayContract"
 import { dashboardPath, localePath } from "@/config/site"
 import { type ContractEntry, getContracts } from "@/services/portal"
 import type { LocaleCode } from "@/types"
@@ -179,8 +135,6 @@ const { t, locale } = useI18n()
 const entries = ref<ContractEntry[] | null>(null)
 const failed = ref(false)
 const open = reactive<Record<string, boolean>>({})
-// The contract whose payment is being opened, and the one whose payment couldn't be
-const { paying, failed: payFailed, pay } = usePayContract()
 // The contract open to read (and to sign), and the one just signed
 type Contract = NonNullable<ContractEntry["contract"]>
 const reading = ref<Contract | null>(null)
@@ -209,9 +163,5 @@ onMounted(async () => {
 function signed(contracts: ContractEntry[]) {
 	entries.value = contracts
 	justSigned.value = true
-}
-
-function money(amount: number, currency: string): string {
-	return formatMoney(amount, currency, locale.value)
 }
 </script>

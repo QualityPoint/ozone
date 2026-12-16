@@ -26,7 +26,6 @@ export interface Overview {
 }
 
 export type NextStepKind =
-	| "payment"
 	| "sign"
 	| "quotation"
 	| "revised"
@@ -43,8 +42,6 @@ export interface NextStep {
 	name?: string
 	title?: string
 	facility?: string
-	/** A contract to pay. */
-	payment?: ContractPayment
 	/** A quotation to answer. */
 	amount?: number
 	currency?: string
@@ -598,8 +595,6 @@ export interface ContractEntry {
 		/** The status's colour in its DocType's states (utils/status: statusBadge). */
 		status_color: string
 		contract_date: string | null
-		/** A draft awaiting the producer's payment (its Service requires one before the contract is issued). */
-		payment: ContractPayment | false
 		/** Issued and waiting for the producer's signature (Unsigned). */
 		can_sign: boolean
 		/** Who signed it and when, once signed. */
@@ -607,20 +602,8 @@ export interface ContractEntry {
 	} | null
 }
 
-/** What a contract requires paid before it is issued, against its Sales Order. */
-export interface ContractPayment {
-	requirement: "Advance Payment" | "Full Payment"
-	requirement_label: string
-	required: number
-	received: number
-	to_pay: number
-	currency: string
-	/** Its company takes payments online (a Payment Gateway Account). */
-	can_pay_online: boolean
-}
-
-/** The submitted quotations and the contracts that follow them (not Draft or Cancelled ones, unless a draft awaits
- *  the producer's payment). */
+/** The submitted quotations and the contracts that follow them (not Draft or Cancelled ones); no payment until
+ *  CON-S019. */
 export function getContracts(): Promise<ContractEntry[]> {
 	return getMethod(`${API}.get_contracts`)
 }
@@ -655,12 +638,7 @@ export function markNotificationsRead(
 	)
 }
 
-/** The checkout to pay what a contract requires before it is issued (its Payment Request's). */
-export function payContract(name: string): Promise<{ url: string }> {
-	return postMethod(`${API}.pay_contract`, { name })
-}
-
-/** The contract as it prints (its letter head, terms and collection plan), DRAFT while it is being prepared. */
+/** The contract as it prints (its letter head, terms and collection plan). */
 export function getContractPrint(name: string): Promise<{ html: string }> {
 	return getMethod(`${API}.get_contract_print`, { name })
 }

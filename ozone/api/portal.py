@@ -134,12 +134,6 @@ def get_contracts() -> list[dict]:
 	return contracts.get_contracts(require_producer())
 
 
-@frappe.whitelist(methods=["POST"])
-def pay_contract(name: str) -> dict:
-	"""The checkout to pay what the contract requires before it is issued: `{url}`."""
-	return contracts.pay_contract(require_producer(), name)
-
-
 @frappe.whitelist(methods=["GET"])
 def get_contract_print(name: str) -> dict:
 	"""The contract as it prints: `{html}`."""
@@ -181,4 +175,6 @@ def get_notifications() -> dict:
 @frappe.whitelist(methods=["POST"])
 def mark_notifications_read(names: list[str] | str | None = None) -> dict:
 	"""Mark the given notifications read (all of them without names)."""
-	return notifications.mark_read(require_producer(), frappe.parse_json(names) if isinstance(names, str) else names)
+	return notifications.mark_read(
+		require_producer(), frappe.parse_json(names) if isinstance(names, str) else names
+	)

@@ -1,7 +1,8 @@
 <template>
   <!-- The dashboard's first page (ozone/portal/overview.py): who the account belongs to and its next step
-       (a contract to pay, a quotation to answer…), the journey from facility to contract with the latest of
-       each, what else waits, its latest contracts, and what Ozone's team did lately (the notifications). -->
+       (a contract to sign, a quotation to answer…; no payment until CON-S019), the journey from facility to
+       contract with the latest of each, what else waits, its latest contracts, and what Ozone's team did
+       lately (the notifications). -->
   <section class="space-y-6">
     <DashboardHeading
       :eyebrow="t(`dashboard.stage.${producer?.doctype ?? 'Lead'}`)"
@@ -33,42 +34,11 @@
           <p class="mt-0.5 text-caption text-site-muted">
             <template v-if="next.title">
               {{ next.title }}<template v-if="next.facility"> · {{ next.facility }}</template>
-              <template v-if="next.payment"> · {{ next.payment.requirement_label }}</template>
             </template>
             <template v-else>{{ t(`dashboard.overview.next.${next.kind}Hint`) }}</template>
           </p>
 
-          <template v-if="next.payment">
-            <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
-              <p class="text-title font-extrabold text-site-heading" dir="ltr">{{ money(next.payment.to_pay, next.payment.currency) }}</p>
-              <BaseButton
-                v-if="next.payment.can_pay_online"
-                :loading="paying === next.name"
-                @click="pay(next.name ?? '')"
-              >
-                <LucideCreditCard class="size-4" aria-hidden="true" />
-                {{ paying === next.name ? t("dashboard.contracts.payment.paying") : t("dashboard.contracts.payment.pay") }}
-              </BaseButton>
-            </div>
-            <div
-              class="mt-4 h-2 overflow-hidden rounded-full bg-site-hover"
-              role="progressbar"
-              :aria-valuenow="next.payment.received"
-              aria-valuemin="0"
-              :aria-valuemax="next.payment.required"
-              :aria-label="t('dashboard.contracts.payment.received')"
-            >
-              <div class="h-full rounded-full bg-brand-leaf transition-[width] duration-700" :style="{ width: `${paid(next.payment)}%` }" />
-            </div>
-            <div class="mt-2 flex justify-between gap-3 text-label text-site-muted">
-              <span>{{ t("dashboard.contracts.payment.received") }} <b class="text-site-heading" dir="ltr">{{ money(next.payment.received, next.payment.currency) }}</b></span>
-              <span>{{ t("dashboard.contracts.payment.required") }} <b class="text-site-heading" dir="ltr">{{ money(next.payment.required, next.payment.currency) }}</b></span>
-            </div>
-            <p v-if="!next.payment.can_pay_online" class="mt-3 text-caption text-site-muted">{{ t("dashboard.contracts.payment.offline") }}</p>
-            <BaseNotice v-if="payFailed === next.name" class="mt-3">{{ t("dashboard.contracts.payment.failed") }}</BaseNotice>
-          </template>
-
-          <div v-else class="mt-4 flex flex-wrap items-center justify-between gap-3">
+          <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
             <p v-if="next.amount && next.currency" class="text-title font-extrabold text-site-heading" dir="ltr">{{ money(next.amount, next.currency) }}</p>
             <BaseButton :to="next.kind === 'sign' ? { path: pageLink(next.section), query: { sign: next.name } } : pageLink(next.section)" class="ms-auto">
               {{ t("dashboard.overview.next.open") }}
@@ -221,7 +191,6 @@ import LucideBuilding2 from "~icons/lucide/building-2"
 import LucideChevronRight from "~icons/lucide/chevron-right"
 import LucideCircleCheck from "~icons/lucide/circle-check"
 import LucideClipboardList from "~icons/lucide/clipboard-list"
-import LucideCreditCard from "~icons/lucide/credit-card"
 import LucideFileText from "~icons/lucide/file-text"
 import LucideHandshake from "~icons/lucide/handshake"
 import LucidePlus from "~icons/lucide/plus"
@@ -232,10 +201,8 @@ import BaseNotice from "@/components/base/BaseNotice.vue"
 import DashboardHeading from "@/components/dashboard/DashboardHeading.vue"
 import JourneyStage from "@/components/dashboard/JourneyStage.vue"
 import { useLocale } from "@/composables/useLocale"
-import { usePayContract } from "@/composables/usePayContract"
 import { dashboardPath, localePath } from "@/config/site"
 import {
-	type ContractPayment,
 	type Notification,
 	getNotifications,
 	markNotificationsRead,
@@ -251,7 +218,6 @@ const router = useRouter()
 const { producer } = storeToRefs(useUserStore())
 // Loaded by the layout on every page
 const { overview, failed } = storeToRefs(useDashboardStore())
-const { paying, failed: payFailed, pay } = usePayContract()
 
 /** The journey's stages, in its order, with the overview's count of each. */
 const STAGES = [
@@ -284,13 +250,6 @@ async function openActivity(item: Notification) {
 
 function pageLink(page: string): string {
 	return localePath(`${dashboardPath}/${page}`, current.value)
-}
-
-/** How much of the required payment is received, in percent. */
-function paid(payment: ContractPayment): number {
-	return payment.required
-		? Math.min(100, (payment.received / payment.required) * 100)
-		: 0
 }
 
 function money(amount: number, currency: string): string {
