@@ -18,6 +18,7 @@ cd frontend && yarn type-check && npx biome check . && yarn test:run
 | --- | --- |
 | `ozone/tests/test_requests.py` | Send makes a Draft Open, never submitted; only a Draft is changed; an answer makes it Clarified; the producer is alerted when asked to clarify |
 | `ozone/tests/test_quotations.py` | An Open or Revised quotation accepted, sent back for a revision with what to change, or rejected with its reason (one comment each, a rejection's request Withdrawn); no message, past its Valid Till or another answer refused; the reason shown, the producer's or recorded on its behalf, read from naqel's Rejection Reason whatever the comments say; Rejected and Expired quotations still listed; the alert on Revised; the overview's step only within the Valid Till; a thread comment's plain text keeping its lines |
+| `ozone/tests/test_facilities.py` | A facility saves as one site with its address document (no tree fields, even when sent); one without it is refused while Naqel Settings requires it, and may wait while not; another user's file is refused; the form's rules come from Naqel Settings; a request carries no annexes (CON-S025) |
 | `ozone/tests/test_contracts.py` | A contract's entry carries no payment; a draft isn't listed, whatever its Service requires; the overview's contract step is to sign, never to pay; only the issued alert is hooked, and it alerts the producer (CON-S024) |
 
 They work on naqel's bare CRM rows (`naqel/tests/crm.py`) for a producer of its `_Test Customer`
@@ -36,7 +37,6 @@ producer (`demo.producer@example.com`, a Lead; left on the site with its facilit
 | --- | --- |
 | Sign-up's Lead | One Lead and one Contact with `user` set; `get_session_user` returns the Lead as the producer |
 | Facility from the form (Arabic): name, activity search, pasted location | Saved; region الورود from the pin; no rating anywhere (the desk's own) |
-| Composite facility + annex (rolled back) | The annex listed under it; the request form offers it; the request covers it |
 | Request from the form: service, size, start, duration, license, an added waste | A Draft from the producer's Lead, Service Setup resolved, end date 2027-04-30, the Recyclable defaults kept with Clear Glass added |
 | Request again for a facility and service that already has a request (a Draft, a sent one, or one whose quotation is cancelled) | Refused as soon as both are chosen, naming the request; once the Desk cancels that request, the form opens |
 | Edit a Draft from the list, Save as draft | The form opens on its values (size, dates, wastes); "Your draft is saved" |

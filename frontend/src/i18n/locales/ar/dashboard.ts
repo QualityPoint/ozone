@@ -50,7 +50,7 @@ export default {
 				"هذه لوحة حسابك لدى أوزون: منشآتك وطلباتك وعروض أسعارك وعقودك في مكان واحد.",
 		},
 		counts: {
-			facilities: "المنشآت والملاحق",
+			facilities: "المنشآت",
 			requests: "طلبات الخدمة",
 			quotations: "عروض الأسعار",
 			contracts: "العقود",
@@ -123,9 +123,8 @@ export default {
 		pincode: "الرمز البريدي",
 	},
 	facilities: {
-		intro: "منشآتك وملاحقها: نشاط كل منشأة وموقعها، وعليها يُحسب حجم نفاياتها.",
+		intro: "منشآتك: نشاط كل منشأة وموقعها، وعليها يُحسب حجم نفاياتها.",
 		add: "أضف منشأة",
-		addBranch: "أضف ملحقًا",
 		addTitle: "منشأة جديدة",
 		editTitle: "تعديل المنشأة",
 		none: "لم تُضف منشآت بعد.",
@@ -134,14 +133,6 @@ export default {
 		isicSearch: "اكتب رمز النشاط أو اسمه",
 		isicPick: "اختر النشاط من القائمة.",
 		isicNone: "لا يوجد نشاط مطابق.",
-		kind: "النوع",
-		kinds: {
-			single: "منشأة مستقلة",
-			main: "منشأة مركّبة لها ملاحق",
-			branch: "ملحق",
-		},
-		parent: "المنشأة المركّبة",
-		parentPick: "اختر المنشأة المركّبة",
 		location: "الموقع على خرائط Google",
 		locationHint:
 			"الصق رابط الموقع، أو رمز Plus Code، أو العنوان، أو الإحداثيات.",
@@ -168,12 +159,9 @@ export default {
 		mapHint:
 			"انقر على الخريطة لوضع الدبوس أو اسحبه. ولصق الموقع أعلاه يضعه أيضًا.",
 		pinRequired: "حدّد موقع المنشأة على الخريطة.",
-		credentials: "الوثيقة المشتركة",
-		credentialsHint:
-			"الوثيقة التي تشترك فيها ملاحق المنشأة المركّبة، كالسجل التجاري. أما وثائق كل منشأة فتُطلب مع الخدمات التي تطلبها.",
-		credentialsRequired: "أضف الوثيقة التي تشترك فيها الملاحق.",
-		addCredential: "إضافة وثيقة",
-		removeCredential: "حذف",
+		addressDocument: "وثيقة العنوان",
+		addressDocumentHint: "شهادة العنوان الوطني، بصيغة PDF أو صورة.",
+		addressDocumentRequired: "ارفع وثيقة العنوان.",
 		documentType: "الوثيقة",
 		documentPick: "اختر الوثيقة",
 		documentNumber: "الرقم",
@@ -183,7 +171,6 @@ export default {
 		fileUpload: "ارفع الملف",
 		fileUploaded: "رُفع الملف",
 		fileRequired: "ارفع ملف الوثيقة.",
-		shared: "مشتركة مع الملاحق",
 		firstStep:
 			"ابدأ بتسجيل منشأتك: نشاطها وعنوانها وموقعها. بعد حفظها تطلب خدماتك لها.",
 		firstSaved: "حُفظت منشأتك. الخطوة التالية:",
@@ -445,7 +432,5 @@ export default {
 		defaultWaste: "افتراضية",
 		addWaste: "أضف نفاية",
 		wastePick: "اختر نفاية",
-		annexes: "الملاحق المشمولة",
-		annexesHint: "هذه منشأة مركّبة: حدّد الملاحق التي يشملها الطلب.",
 	},
 }

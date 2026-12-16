@@ -19,10 +19,9 @@ today's naqel:
 | --- | --- |
 | Service Type, License Type, Identification Number | Service, Service License, Government ID |
 | Service Settings | Naqel Settings (Services tab) |
-| Main facility and branches | Composite facility (`is_group`) and its annexes |
+| Main facility and branches | One facility per site, no annexes (naqel's CON-P012); each branch is a facility of its own |
 | The request's waste configuration (regional or not), conversion factor | The Service Setup only (service + the facility's activity): it decides the units and the waste types |
 | — | The request's **waste types**: each type's default wastes stay, the producer adds others of the type |
-| — | A composite facility's request lists the **annexes** it covers |
 | `Facility.has_website_permission` | A `has_website_permission` hook in ozone |
 
 See also [notifications.md](notifications.md): what tells the producer in its dashboard.
@@ -32,7 +31,7 @@ See also [notifications.md](notifications.md): what tells the producer in its da
 | Part | Covers | State |
 | --- | --- | --- |
 | Server | Who a producer is, access rules, the `ozone.api.auth`, `ozone.api.portal` and `ozone.api.site` endpoints, the Lead → Customer carry-over | Done |
-| SPA | Sign-up, the login pages' redirects, the dashboard frame, Overview, My details (with a picture), Establishment, Facilities (address, map, credentials, activity), Service requests (with waste types and annexes; drafts edited and sent; the clarification comments) | Done |
+| SPA | Sign-up, the login pages' redirects, the dashboard frame, Overview, My details (with a picture), Establishment, Facilities (address, map, address document, activity), Service requests (with waste types; drafts edited and sent; the clarification comments) | Done |
 | Next | Quotations and contracts pages (listed as "soon"); server tests (below) | |
 
 ## Before producers can sign up and add facilities
@@ -41,9 +40,10 @@ See also [notifications.md](notifications.md): what tells the producer in its da
   outgoing Email Account must exist for the welcome email. Portal Settings → *Default Role* may give
   new accounts a role.
 - **Facilities:** an ISIC activity (a leaf of the ISIC Classification tree), a street, city and
-  country. For a composite facility with annexes, a credential whose document type is *Eligible For
-  Multi-branched Facility*: on naqel.local no Government ID is, so mark one (Commercial Registration)
-  first.
+  country. The pin and the address document when Naqel Settings requires them ("Facility Must Have
+  Pinned Location On Map", "Requires Address Document Upload"); naqel refuses a facility that repeats
+  another's site within the Duplicate Site Perimeter. The naqel functions Ozone uses are listed in
+  [../architecture/contracts.md](../architecture/contracts.md).
 - **Requests:** a Service Setup for the service and the facility's activity, with default wastes for
   each waste type (naqel requires them).
 - **Request lifecycle:** a request is a Draft the producer can change until it sends it; then it is Open (never

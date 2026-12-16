@@ -50,7 +50,7 @@ export default {
 				"Your dashboard with Ozone: your facilities, requests, quotations and contracts in one place.",
 		},
 		counts: {
-			facilities: "Facilities and annexes",
+			facilities: "Facilities",
 			requests: "Service requests",
 			quotations: "Quotations",
 			contracts: "Contracts",
@@ -127,9 +127,8 @@ export default {
 	},
 	facilities: {
 		intro:
-			"Your facilities and their annexes: each one's activity and location, from which its waste is estimated.",
+			"Your facilities: each one's activity and location, from which its waste is estimated.",
 		add: "Add a facility",
-		addBranch: "Add an annex",
 		addTitle: "New facility",
 		editTitle: "Edit facility",
 		none: "No facilities yet.",
@@ -138,14 +137,6 @@ export default {
 		isicSearch: "Type the activity's code or name",
 		isicPick: "Choose the activity from the list.",
 		isicNone: "No matching activity.",
-		kind: "Type",
-		kinds: {
-			single: "Single facility",
-			main: "Composite facility with annexes",
-			branch: "Annex",
-		},
-		parent: "Composite facility",
-		parentPick: "Choose the composite facility",
 		location: "Location on Google Maps",
 		locationHint:
 			"Paste the place's link, a Plus Code, the address or the coordinates.",
@@ -172,12 +163,10 @@ export default {
 		mapHint:
 			"Click the map to drop the pin, or drag it. Pasting a location above also places it.",
 		pinRequired: "Pin the facility's location.",
-		credentials: "Shared document",
-		credentialsHint:
-			"The document a composite facility's annexes share, such as its commercial registration. Each facility's other documents are asked for with the services it requests.",
-		credentialsRequired: "Add the document the annexes share.",
-		addCredential: "Add a credential",
-		removeCredential: "Remove",
+		addressDocument: "Address document",
+		addressDocumentHint:
+			"Your national address certificate, as a PDF or an image.",
+		addressDocumentRequired: "Upload the address document.",
 		documentType: "Document",
 		documentPick: "Choose the document",
 		documentNumber: "Number",
@@ -187,7 +176,6 @@ export default {
 		fileUpload: "Upload the file",
 		fileUploaded: "File uploaded",
 		fileRequired: "Upload the document.",
-		shared: "Shared with annexes",
 		firstStep:
 			"Start by registering your facility: its activity, address and location. Once it's saved, you can request services for it.",
 		firstSaved: "Your facility is saved. Next step:",
@@ -456,8 +444,5 @@ export default {
 		defaultWaste: "Default",
 		addWaste: "Add a waste",
 		wastePick: "Choose a waste",
-		annexes: "Annexes covered",
-		annexesHint:
-			"This is a composite facility: tick the annexes the request covers.",
 	},
 }

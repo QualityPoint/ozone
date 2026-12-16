@@ -101,7 +101,8 @@ export interface Credential {
 	expiry_date: string | null
 	/** From the document type, set by the server. */
 	has_expiry_date?: 0 | 1
-	eligible_for_multiple_facility_branches?: 0 | 1
+	/** Held by several facilities of the producer, as the 700 Number (naqel's CON-P012 rule 6). */
+	shared_by_facilities?: 0 | 1
 }
 
 /** The facility's own address: hawya requires a street, city and country. */
@@ -119,9 +120,6 @@ export interface Facility
 	extends Partial<Record<keyof FacilityAddress, string | null>> {
 	name: string
 	facility_name: string
-	parent_facility: string | null
-	/** A main facility, which can have branches. */
-	is_group: 0 | 1
 	isic_classification: string
 	isic_title: string | null
 	/** The region it is in (Naqel Settings' division or below), and its name. */
@@ -130,6 +128,8 @@ export interface Facility
 	latitude: number | null
 	longitude: number | null
 	google_maps_location: string | null
+	/** The uploaded address document's URL. */
+	address_document: string | null
 	credentials: Credential[]
 }
 
@@ -137,15 +137,14 @@ export interface FacilityInput extends FacilityAddress {
 	name?: string
 	facility_name: string
 	isic_classification: string
-	parent_facility: string | null
-	is_group: 0 | 1
 	/** Picked from search_regions when Naqel Settings requires a region. */
 	region: string
 	google_maps_location: string
 	/** A pin dropped on the form's map (used when no Google Maps value is pasted). */
 	latitude?: number | null
 	longitude?: number | null
-	credentials: Credential[]
+	/** An uploaded file's URL (FileField), or the one it has. */
+	address_document: string | null
 }
 
 /** A region the facility may be in: its name, the regions above it (nearest first) and the address parts it fills. */
@@ -163,17 +162,16 @@ export interface DocumentType {
 	document_type: string
 	label: string
 	has_expiry_date: 0 | 1
-	eligible_for_multiple_facility_branches: 0 | 1
+	shared_by_facilities: 0 | 1
 }
 
 export interface FacilitySettings {
-	/** The documents a composite facility may share with its annexes (one is required for it). The others come
-	 * with the services requested (RequestForm.documents). */
-	shared_document_types: DocumentType[]
 	requires_region: boolean
 	/** The level the region is picked at (Region Division level: District, City…), or null. */
 	region_level: string | null
+	/** Naqel Settings' facility rules (naqel.utils.facility_rules). */
 	requires_pin: boolean
+	requires_address_document: boolean
 	map: { latitude: number; longitude: number; zoom: number }
 	country: string | null
 }
@@ -342,8 +340,6 @@ export interface RequestForm {
 	defaults_locked: boolean
 	uoms: MeasureUnit[]
 	waste_types: RequestWasteType[]
-	/** A composite facility's annexes, which the request may cover; empty otherwise. */
-	annexes: Option[]
 	/** The documents the service requires (one of them), and the facility's one already on file. */
 	documents: {
 		required: DocumentType[]
@@ -382,8 +378,6 @@ export interface RequestInput {
 	license_document?: string | null
 	/** The wastes added to each waste type (its defaults are kept by the server). */
 	waste_types?: { waste_type: string; wastes: string[] }[]
-	/** The annexes covered, for a composite facility. */
-	annexes?: string[]
 	/** The required document, when the facility has none on file: saved with the facility. */
 	document?: Credential
 }
@@ -420,7 +414,6 @@ export interface RequestDetail {
 		license_no: string | null
 		license_document: string | null
 		waste_types: { waste_type: string; wastes: string[] }[]
-		annexes: string[]
 	}
 	comments: RequestComment[]
 	/** How many more files the record takes (its DocType's Max Attachments); null: no limit. */

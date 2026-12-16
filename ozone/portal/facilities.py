@@ -1,58 +1,54 @@
-"""The producer's facilities and annexes (the Facility tree), and the ISIC activities to pick
-from (docs/producer_dashboard/api.md).
+"""The producer's facilities, and the ISIC activities to pick from (docs/producer_dashboard/api.md).
 
-A facility's documents (its credentials) come with the services it requests: each Service lists the documents it
-requires (Registration Documents), and the request form adds the one given to the facility (portal/requests.py).
-Only a composite facility gives one here, when it is registered: the shared document its annexes carry too (naqel's
-Facility requires it)."""
+A facility is one site, never a tree (naqel's CON-P012): no composite facility and no annexes. Its documents (its
+credentials) come with the services it requests: each Service lists the documents it requires (Registration
+Documents), and the request form adds the one given to the facility (portal/requests.py). Here the producer gives its
+address document, which naqel's Naqel Settings may require (naqel.utils.facility_rules)."""
 
 import json
 
 import frappe
 from frappe import _
-from frappe.utils import cint, cstr, flt
-from naqel.utils.location.map_location import _point, resolve_map_location
-from naqel.utils.location.regions.lookup import address_of, region_path, region_titles
-from naqel.utils.location.regions.policy import pin_region, region_policy
+from frappe.utils import cstr
 from naqel.utils.credentials import (
 	CREDENTIAL_FIELDS,
 	CREDENTIAL_FLAGS,
 	CREDENTIAL_TYPES,
 	credential_flags,
-	set_facility_credential,
 )
+from naqel.utils.facility_rules import facility_rules
+from naqel.utils.location.map_location import _point, resolve_map_location
+from naqel.utils.location.regions.lookup import address_of, region_path, region_titles
+from naqel.utils.location.regions.policy import pin_region, region_policy
 
 from ozone.portal import own_doc, pick
 from ozone.producer import main_party, owned_names
 
 # Not the rating: it is the desk's own assessment of the facility, never shown to or set by the producer. The
 # region is checked against Naqel Settings (region_divisions) before it is set.
-FACILITY_FIELDS = ("facility_name", "isic_classification", "parent_facility", "is_group", "region")
+FACILITY_FIELDS = ("facility_name", "isic_classification", "region")
 # The facility's own address: the dashboard requires a street, city and country; naqel's documents show it from
 # these fields (naqel.utils.location.facility_address). The country defaults to the system's.
 ADDRESS_FIELDS = ("street", "building_no", "secondary_no", "district", "city", "pincode", "country")
-# A facility's credentials (commercial registration, licenses): a producer sets naqel's CREDENTIAL_FIELDS on each
-# row; the expiry and multi-branch flags follow the document type (naqel.utils.credentials.credential_flags).
 
 
 def get_facilities(producer: frappe._dict) -> list[dict]:
-	"""Main facilities first, each followed by its branches (the tree's order)."""
+	"""The producer's facilities, by name."""
 	facilities = frappe.get_all(
 		"Facility",
 		filters={"name": ["in", owned_names("Facility", producer)]},
 		fields=[
 			"name",
 			"facility_name",
-			"parent_facility",
-			"is_group",
 			"isic_classification",
 			"region",
 			"latitude",
 			"longitude",
 			"google_maps_location",
+			"address_document",
 			*ADDRESS_FIELDS,
 		],
-		order_by="lft",
+		order_by="facility_name",
 	)
 	isic = _titles("ISIC Classification", [f.isic_classification for f in facilities], "category_name")
 	regions = _titles("Region", [f.region for f in facilities], "region_name")
@@ -67,7 +63,9 @@ def get_facilities(producer: frappe._dict) -> list[dict]:
 def save_facility(producer: frappe._dict, data: dict) -> dict:
 	"""A new facility linked to the producer's party, or one of its own updated. Its pin comes from
 	a pasted Google Maps value, resolved on the server as the Desk's form does, or from `latitude`
-	and `longitude` dropped on the form's map."""
+	and `longitude` dropped on the form's map. Its address document is a file the producer uploaded (or the one it
+	already has); naqel's Facility refuses it missing when Naqel Settings requires it, and refuses a site that repeats
+	another's (CON-P012)."""
 	values = pick(data, FACILITY_FIELDS + ADDRESS_FIELDS)
 	if "region" in values:
 		divisions = region_policy().divisions
@@ -79,14 +77,6 @@ def save_facility(producer: frappe._dict, data: dict) -> dict:
 			and frappe.db.get_value("Region", values["region"], "division_type") not in divisions
 		):
 			frappe.throw(_("Choose the region from the list."))
-	if "is_group" in values:
-		values["is_group"] = cint(values["is_group"])
-	if values.get("parent_facility"):
-		parent = own_doc("Facility", values["parent_facility"], producer)
-		if not parent.is_group:
-			frappe.throw(_("Annexes go under a composite facility."))
-	elif "parent_facility" in values:
-		values["parent_facility"] = None
 	if values.get("isic_classification") and not frappe.db.exists(
 		"ISIC Classification", {"name": values["isic_classification"], "is_group": 0}
 	):
@@ -102,27 +92,8 @@ def save_facility(producer: frappe._dict, data: dict) -> dict:
 		facility.country = facility.country or frappe.db.get_default("country")
 		facility.append("links", {"link_doctype": doctype, "link_name": name})
 
-	if facility.is_group:
-		# The shared documents: added or updated by document type; the others (from requests) stay
-		kept = {row.credential for row in facility.get("credentials") if row.credential}
-		shared = {row["document_type"] for row in _document_types(shared_only=True)}
-		for row in data.get("credentials") or []:
-			values = document(row, kept)
-			if values.get("document_type") not in shared:
-				frappe.throw(_("A composite facility's document must be one its annexes share."))
-			set_facility_credential(facility, values)
-	elif facility.parent_facility:
-		# An annex carries its composite facility's shared documents (naqel requires the same numbers)
-		for row in frappe.get_all(
-			"Facility Credential",
-			filters={
-				"parenttype": "Facility",
-				"parent": facility.parent_facility,
-				"eligible_for_multiple_facility_branches": 1,
-			},
-			fields=list(CREDENTIAL_FIELDS),
-		):
-			set_facility_credential(facility, dict(row))
+	if "address_document" in data:
+		facility.address_document = own_file(data["address_document"], {facility.address_document})
 
 	location = cstr(data.get("google_maps_location")).strip()
 	if location and location != facility.google_maps_location:
@@ -138,16 +109,18 @@ def save_facility(producer: frappe._dict, data: dict) -> dict:
 
 
 def get_facility_settings() -> dict:
-	"""What the facility form needs to know: the documents a composite facility may share with its annexes,
-	whether a region or a pin is required, and where the map opens."""
+	"""What the facility form needs to know: whether a region, a pin or the address document is required (naqel's
+	Naqel Settings), and where the map opens (Address Settings)."""
 	address = frappe.get_cached_doc("Address Settings")
 	policy = region_policy()
+	rules = facility_rules()
 	return {
-		"shared_document_types": _document_types(shared_only=True),
 		# naqel's region policy: a region is required, picked at the assigned division's level (District, City…)
 		"requires_region": bool(policy.divisions),
 		"region_level": policy.level if policy.divisions else None,
-		"requires_pin": bool(address.requires_pinned_location),
+		# A portal facility is never "Fetched from Balady", so it obeys both (CON-P012 rules 15, 18)
+		"requires_pin": rules.requires_pin,
+		"requires_address_document": rules.requires_address_document,
 		"map": {
 			"latitude": address.default_map_latitude or 24.7136,
 			"longitude": address.default_map_longitude or 46.6753,
@@ -157,10 +130,9 @@ def get_facility_settings() -> dict:
 	}
 
 
-def _document_types(pairs: list[tuple[str, str]] | None = None, shared_only: bool = False) -> list[dict]:
-	"""Document types with their expiry and multi-branch flags: the given (credential_type, document_type) pairs
-	(a service's Registration Documents), or every Government ID and Service License; `shared_only`, those a
-	composite facility's annexes may share (Eligible For Multi-branched Facility; a Service License never is)."""
+def _document_types(pairs: list[tuple[str, str]] | None = None) -> list[dict]:
+	"""Document types with their expiry and shared flags: the given (credential_type, document_type) pairs (a
+	service's Registration Documents), or every Government ID and Service License."""
 	if pairs is None:
 		pairs = [
 			(credential_type, name)
@@ -170,10 +142,15 @@ def _document_types(pairs: list[tuple[str, str]] | None = None, shared_only: boo
 	out = []
 	for credential_type, document_type in pairs:
 		flags = credential_flags(credential_type, document_type)
-		if not flags or (shared_only and not flags["eligible_for_multiple_facility_branches"]):
+		if not flags:
 			continue
 		out.append(
-			{"credential_type": credential_type, "document_type": document_type, "label": _(document_type), **flags}
+			{
+				"credential_type": credential_type,
+				"document_type": document_type,
+				"label": _(document_type),
+				**flags,
+			}
 		)
 	return out
 
@@ -253,25 +230,30 @@ def _pin(facility, pin: dict) -> None:
 	)
 
 
-def _credential(row: dict, kept: set[str]) -> dict:
-	"""One credential row. Its file must be one the user uploaded (Frappe's upload_file), or the one
-	the row already had, so a row can't point at someone else's file."""
-	values = pick(row, CREDENTIAL_FIELDS)
-	if values.get("credential_type") not in CREDENTIAL_TYPES:
-		frappe.throw(_("Choose a government ID or a service license."))
-	file_url = cstr(values.get("credential")).strip()
+def own_file(file_url, kept: set) -> str | None:
+	"""A file the producer gives: one the user uploaded (Frappe's upload_file), or one the record already had, so it
+	can't point at someone else's file. None when empty."""
+	file_url = cstr(file_url).strip()
 	if (
 		file_url
 		and file_url not in kept
 		and not frappe.db.exists("File", {"file_url": file_url, "owner": frappe.session.user})
 	):
 		frappe.throw(_("Upload the document first."), frappe.PermissionError)
+	return file_url or None
+
+
+def _credential(row: dict, kept: set[str]) -> dict:
+	"""One credential row, its file checked by own_file."""
+	values = pick(row, CREDENTIAL_FIELDS)
+	if values.get("credential_type") not in CREDENTIAL_TYPES:
+		frappe.throw(_("Choose a government ID or a service license."))
+	own_file(values.get("credential"), kept)
 	return values
 
 
 def document(row: dict, kept: set[str]) -> dict:
-	"""A document the producer gives (a request's, or a composite facility's shared one): a credential row with
-	its number and its uploaded file."""
+	"""A document the producer gives with a request: a credential row with its number and its uploaded file."""
 	values = _credential(row, kept)
 	values["document_number"] = cstr(values.get("document_number")).strip()
 	if not values.get("document_type") or not values["document_number"]:

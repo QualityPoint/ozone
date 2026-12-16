@@ -1,8 +1,7 @@
 <template>
-	<!-- Facilities and annexes: the producer's Facility tree (ozone/portal/facilities.py). A composite
-       facility can have annexes; each has its activity, its address and a pin (its rating is the desk's own, never shown here). Its
-       documents come with the services it requests (the request form); a composite facility gives
-       here the one its annexes share, which they carry too. -->
+	<!-- The producer's facilities (ozone/portal/facilities.py), each one site on its own (naqel's CON-P012, mockup 12):
+       its activity, its address, its address document and a pin (its rating is the desk's own, never shown here). Its
+       documents come with the services it requests (the request form). -->
 	<section>
 		<DashboardHeading
 			:eyebrow="t('dashboard.nav.groups.operations')"
@@ -60,19 +59,6 @@
 					:initial="draftIsic"
 					:label="t('dashboard.facilities.isic')"
 					:error="form.errors.value.isic_classification"
-				/>
-				<BaseSelect
-					v-model="kind"
-					:label="t('dashboard.facilities.kind')"
-					:options="kinds"
-				/>
-				<BaseSelect
-					v-if="kind === 'branch'"
-					v-model="parent"
-					:label="t('dashboard.facilities.parent')"
-					:options="parents"
-					:placeholder="t('dashboard.facilities.parentPick')"
-					:error="form.errors.value.parent_facility"
 				/>
 			</div>
 
@@ -136,6 +122,17 @@
 					autocomplete="country-name"
 					required
 				/>
+				<!-- Required while Naqel Settings' "Requires Address Document Upload" is on (naqel's Facility enforces it) -->
+				<div class="md:col-span-2">
+					<FileField
+						v-model="draft.address_document"
+						:label="t('dashboard.facilities.addressDocument')"
+						:error="form.errors.value.address_document"
+					/>
+					<p class="mt-1.5 text-caption text-site-muted">
+						{{ t("dashboard.facilities.addressDocumentHint") }}
+					</p>
+				</div>
 			</div>
 
 			<h3 class="mt-8 text-body-lg font-extrabold text-site-heading">
@@ -161,87 +158,6 @@
 				/>
 			</div>
 
-			<!-- Documents come with the services requested; a composite facility gives here the one its annexes share -->
-			<template v-if="kind === 'main'">
-				<h3 class="mt-8 text-body-lg font-extrabold text-site-heading">
-					{{ t("dashboard.facilities.credentials") }}
-				</h3>
-				<p class="mt-1 text-caption text-site-muted">
-					{{ t("dashboard.facilities.credentialsHint") }}
-				</p>
-				<p
-					v-if="form.errors.value.credentials"
-					class="mt-2 text-caption font-bold text-red-600 dark:text-red-400"
-				>
-					{{ form.errors.value.credentials }}
-				</p>
-				<ul class="mt-4 space-y-4">
-					<li
-						v-for="(row, index) in draft.credentials"
-						:key="index"
-						class="rounded-xl border-2 border-site-line p-4"
-					>
-						<div class="grid gap-4 md:grid-cols-2">
-							<BaseSelect
-								:model-value="documentKey(row)"
-								:label="t('dashboard.facilities.documentType')"
-								:options="documentOptions"
-								:placeholder="t('dashboard.facilities.documentPick')"
-								:error="form.errors.value[`credential:${index}:type`]"
-								@update:model-value="(value: string) => setDocument(row, value)"
-							/>
-							<BaseInput
-								v-model="row.document_number"
-								:label="t('dashboard.facilities.documentNumber')"
-								dir="ltr"
-								:error="form.errors.value[`credential:${index}:number`]"
-							/>
-							<BaseInput
-								:model-value="row.issue_date ?? ''"
-								:label="t('dashboard.facilities.issueDate')"
-								type="date"
-								@update:model-value="(value: string) => (row.issue_date = value || null)"
-							/>
-							<BaseInput
-								v-if="documentOf(row)?.has_expiry_date"
-								:model-value="row.expiry_date ?? ''"
-								:label="t('dashboard.facilities.expiryDate')"
-								type="date"
-								@update:model-value="(value: string) => (row.expiry_date = value || null)"
-							/>
-							<FileField
-								v-model="row.credential"
-								:label="t('dashboard.facilities.file')"
-								:error="form.errors.value[`credential:${index}:file`]"
-								class="md:col-span-2"
-							/>
-						</div>
-						<div class="mt-3 flex items-center justify-between gap-3">
-							<span
-								v-if="documentOf(row)?.eligible_for_multiple_facility_branches"
-								class="rounded-full bg-site-hover px-3 py-1 text-caption font-bold text-brand-green dark:text-brand-leaf"
-							>
-								{{ t("dashboard.facilities.shared") }}
-							</span>
-							<BaseButton
-								variant="outline"
-								class="ms-auto"
-								@click="draft.credentials.splice(index, 1)"
-								>{{ t("dashboard.facilities.removeCredential") }}</BaseButton
-							>
-						</div>
-					</li>
-				</ul>
-				<BaseButton
-					variant="outline"
-					class="mt-4"
-					@click="draft.credentials.push(blankCredential())"
-				>
-					<LucidePlus class="size-4" aria-hidden="true" />
-					{{ t("dashboard.facilities.addCredential") }}
-				</BaseButton>
-			</template>
-
 			<div class="mt-8 flex gap-3">
 				<BaseButton type="submit" :loading="form.busy.value">{{
 					t("dashboard.save")
@@ -256,35 +172,24 @@
 			{{ t("dashboard.facilities.none") }}
 		</p>
 		<ul class="mt-8 space-y-3">
-			<li
-				v-for="facility in facilities"
-				:key="facility.name"
-				class="dash-rise"
-				:class="{
-					'ms-6 border-s-2 border-site-line ps-4 sm:ms-10': facility.parent_facility,
-				}"
-			>
+			<li v-for="facility in facilities" :key="facility.name" class="dash-rise">
 				<BaseCard class="p-5">
 					<div class="flex flex-wrap items-start justify-between gap-4">
 						<div class="flex min-w-0 gap-4">
 							<span
 								class="grid size-11 shrink-0 place-items-center rounded-xl bg-site-hover text-brand-green dark:text-brand-leaf"
 							>
-								<component
-									:is="facility.is_group ? LucideBuilding2 : LucideStore"
-									class="size-5"
-									aria-hidden="true"
-								/>
+								<LucideStore class="size-5" aria-hidden="true" />
 							</span>
 							<div class="min-w-0">
 								<p class="font-extrabold text-site-heading">
 									{{ facility.facility_name }}
 								</p>
-								<p class="mt-0.5 text-caption text-site-muted">
-									{{ t(`dashboard.facilities.kinds.${kindOf(facility)}`)
-									}}<template v-if="facility.isic_title">
-										· {{ facility.isic_title }}</template
-									>
+								<p
+									v-if="facility.isic_title"
+									class="mt-0.5 text-caption text-site-muted"
+								>
+									{{ facility.isic_title }}
 								</p>
 								<p
 									class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-site-muted"
@@ -315,15 +220,6 @@
 								<LucideClipboardPlus class="size-4" aria-hidden="true" />
 								{{ t("dashboard.facilities.requestService") }}
 							</RouterLink>
-							<BaseButton
-								v-if="facility.is_group"
-								variant="outline"
-								:disabled="editing"
-								@click="edit(null, facility.name)"
-							>
-								<LucidePlus class="size-4" aria-hidden="true" />
-								{{ t("dashboard.facilities.addBranch") }}
-							</BaseButton>
 							<button
 								type="button"
 								class="grid size-10 place-items-center rounded-full text-site-muted transition hover:bg-site-hover hover:text-site-heading"
@@ -391,7 +287,6 @@
 <script lang="ts" setup>
 import { computed, onMounted, reactive, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
-import LucideBuilding2 from "~icons/lucide/building-2";
 import LucideClipboardPlus from "~icons/lucide/clipboard-plus";
 import LucideHistory from "~icons/lucide/history";
 import LucideMapPin from "~icons/lucide/map-pin";
@@ -403,7 +298,6 @@ import BaseButton from "@/components/base/BaseButton.vue";
 import BaseCard from "@/components/base/BaseCard.vue";
 import BaseInput from "@/components/base/BaseInput.vue";
 import BaseNotice from "@/components/base/BaseNotice.vue";
-import BaseSelect from "@/components/base/BaseSelect.vue";
 import DashboardHeading from "@/components/dashboard/DashboardHeading.vue";
 import FacilityMap from "@/components/dashboard/FacilityMap.vue";
 import FileField from "@/components/dashboard/FileField.vue";
@@ -412,8 +306,6 @@ import RegionPicker from "@/components/dashboard/RegionPicker.vue";
 import { useFormSubmit } from "@/composables/useFormSubmit";
 import { dashboardPath, localePath } from "@/config/site";
 import {
-	type Credential,
-	type DocumentType,
 	type Facility,
 	type FacilityActivity,
 	type FacilityInput,
@@ -428,8 +320,6 @@ import {
 import { useUserStore } from "@/stores/user";
 import type { LocaleCode } from "@/types";
 import { statusBadge } from "@/utils/status";
-
-type Kind = "single" | "main" | "branch";
 
 const { t, locale } = useI18n();
 
@@ -457,12 +347,6 @@ onMounted(async () => {
 		edit(null);
 	}
 });
-
-/** A facility on its own, a main one with branches (a group in the Facility tree), or a branch. */
-function kindOf(facility: Pick<Facility, "is_group" | "parent_facility">): Kind {
-	if (facility.parent_facility) return "branch";
-	return facility.is_group ? "main" : "single";
-}
 
 function requestLink(facility: string) {
 	return {
@@ -539,15 +423,13 @@ watch(
 			applyRegion(region);
 	}
 );
-const kind = ref<Kind>("single");
-const parent = ref("");
+/** The address document the facility had when the form opened: a saved one can't remove it (naqel's Facility). */
+const savedAddressDocument = ref<string | null>(null);
 
 function blank(): FacilityInput {
 	return {
 		facility_name: "",
 		isic_classification: "",
-		parent_facility: null,
-		is_group: 0,
 		region: "",
 		google_maps_location: "",
 		latitude: null,
@@ -559,23 +441,12 @@ function blank(): FacilityInput {
 		city: "",
 		pincode: "",
 		country: settings.value?.country ?? "",
-		credentials: [],
+		address_document: null,
 	};
 }
 
-function blankCredential(): Credential {
-	return {
-		credential_type: "Government ID",
-		document_type: "",
-		document_number: "",
-		credential: null,
-		issue_date: null,
-		expiry_date: null,
-	};
-}
-
-/** Opens the form: a facility to edit, or a new one (a branch of `parentName` if given). */
-function edit(facility: Facility | null, parentName?: string) {
+/** Opens the form: a facility to edit, or a new one. */
+function edit(facility: Facility | null) {
 	Object.assign(draft, blank(), { name: undefined });
 	if (facility) {
 		Object.assign(draft, {
@@ -593,10 +464,7 @@ function edit(facility: Facility | null, parentName?: string) {
 			city: facility.city ?? "",
 			pincode: facility.pincode ?? "",
 			country: facility.country ?? settings.value?.country ?? "",
-			// Its shared documents only: those from requests aren't edited here
-			credentials: facility.credentials
-				.filter((row) => row.eligible_for_multiple_facility_branches)
-				.map((row) => ({ ...row })),
+			address_document: facility.address_document ?? null,
 		});
 		draftIsic.value = facility.isic_title;
 		draftRegion.value = facility.region_title;
@@ -604,54 +472,15 @@ function edit(facility: Facility | null, parentName?: string) {
 			city: Boolean(facility.region),
 			district: false,
 		});
-		kind.value = kindOf(facility);
-		parent.value = facility.parent_facility ?? "";
 	} else {
 		draftIsic.value = null;
 		draftRegion.value = null;
 		Object.assign(regionFills, { city: false, district: false });
-		kind.value = parentName ? "branch" : "single";
-		parent.value = parentName ?? "";
 	}
+	savedAddressDocument.value = facility?.address_document ?? null;
 	form.reset();
 	formKey.value++;
 	editing.value = true;
-}
-
-const kinds = computed(() =>
-	(["single", "main", "branch"] as const).map((value) => ({
-		value,
-		label: t(`dashboard.facilities.kinds.${value}`),
-	}))
-);
-/** Branches go under a main facility (Frappe's tree: only a group has children). */
-const parents = computed(() =>
-	(facilities.value ?? [])
-		.filter((f) => f.is_group && f.name !== draft.name)
-		.map((f) => ({ value: f.name, label: f.facility_name }))
-);
-
-// Credentials: a document type is the pair (credential type, document), offered as one choice.
-const documentOptions = computed(() =>
-	(settings.value?.shared_document_types ?? []).map((d) => ({
-		value: keyOf(d),
-		label: d.label,
-	}))
-);
-function keyOf(row: Pick<DocumentType, "credential_type" | "document_type">): string {
-	return `${row.credential_type}::${row.document_type}`;
-}
-function documentKey(row: Credential): string {
-	return row.document_type ? keyOf(row) : "";
-}
-function documentOf(row: Credential): DocumentType | undefined {
-	return settings.value?.shared_document_types.find((d) => keyOf(d) === documentKey(row));
-}
-function setDocument(row: Credential, value: string) {
-	const [credentialType, documentType] = value.split("::");
-	row.credential_type = credentialType as Credential["credential_type"];
-	row.document_type = documentType;
-	if (!documentOf(row)?.has_expiry_date) row.expiry_date = null;
 }
 
 const form = useFormSubmit<string>({
@@ -661,7 +490,6 @@ const form = useFormSubmit<string>({
 		if (!draft.facility_name.trim()) errors.facility_name = required;
 		if (!draft.isic_classification)
 			errors.isic_classification = t("dashboard.facilities.isicPick");
-		if (kind.value === "branch" && !parent.value) errors.parent_facility = required;
 		if (!draft.street.trim()) errors.street = required;
 		if (!draft.city.trim()) errors.city = required;
 		if (settings.value?.requires_region && !draft.region)
@@ -672,32 +500,17 @@ const form = useFormSubmit<string>({
 			(draft.latitude != null && draft.longitude != null);
 		if (settings.value?.requires_pin && !pinned)
 			errors.pin = t("dashboard.facilities.pinRequired");
-		// A composite facility needs the document its annexes share: chosen, numbered and uploaded
-		if (kind.value === "main") {
-			if (!draft.credentials.length)
-				errors.credentials = t("dashboard.facilities.credentialsRequired");
-			draft.credentials.forEach((row, index) => {
-				if (!row.document_type) errors[`credential:${index}:type`] = required;
-				if (!row.document_number.trim()) errors[`credential:${index}:number`] = required;
-				if (!row.credential)
-					errors[`credential:${index}:file`] = t("dashboard.facilities.fileRequired");
-			});
-		}
+		// While Naqel Settings requires it: a new facility gives it, a saved one keeps the one it has (a facility saved
+		// before without one may stay so until it gets one)
+		const needsDocument = !draft.name || savedAddressDocument.value;
+		if (settings.value?.requires_address_document && needsDocument && !draft.address_document)
+			errors.address_document = t("dashboard.facilities.addressDocumentRequired");
 		return errors;
 	},
 	send: async () => {
 		const result = await saveFacility({
 			...draft,
 			google_maps_location: draft.google_maps_location.trim(),
-			is_group: kind.value === "main" ? 1 : 0,
-			parent_facility: kind.value === "branch" ? parent.value : null,
-			credentials:
-				kind.value === "main"
-					? draft.credentials.map((row) => ({
-							...row,
-							document_number: row.document_number.trim(),
-					  }))
-					: [],
 		});
 		facilities.value = result.facilities;
 		if (first.value) {

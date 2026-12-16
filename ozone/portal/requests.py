@@ -4,7 +4,7 @@ facility has led to (docs/producer_dashboard/api.md).
 A request is a Draft the producer can change until it sends it; then it is Open, the transporter's sales
 team's. It is never submitted: naqel works it by status (naqel.utils.request_status). The team may ask for
 clarification, which the producer answers in the request's comments, before making its quotation. The
-producer gives what only it knows: the facility (and, for a composite facility, the annexes it covers), the service, its size in
+producer gives what only it knows: the facility, the service, its size in
 the Service Setup's unit, the wastes of each waste type (the setup's defaults stay; others may be
 added), when the service starts and for how long, and the license it holds when the service grants
 one. The Service Setup and the activity come from the facility and the service
@@ -122,7 +122,7 @@ def get_request_options(producer: frappe._dict) -> dict:
 				"Facility",
 				filters={"name": ["in", owned_names("Facility", producer) or [""]]},
 				fields=["name", "facility_name"],
-				order_by="lft",
+				order_by="facility_name",
 			)
 		],
 		"statuses": [
@@ -180,8 +180,6 @@ def get_request_form(
 		"waste_types": _waste_types(configuration),
 		# Whether the setup's default wastes stay (the Service's Allow Removing Default Wastes is off)
 		"defaults_locked": default_wastes_locked(service.name),
-		# A composite facility's annexes, all covered unless the producer unticks some
-		"annexes": _annexes(site, producer),
 		"documents": _documents(site.name, service_type),
 		# Whether the service has an end date (naqel.utils.service_term), and a Duration-Based one's minimum
 		# period, which the form's end date defaults to (naqel checks it on save)
@@ -265,15 +263,6 @@ def save_service_request(producer: frappe._dict, data: dict) -> dict:
 		],
 	)
 
-	chosen = [cstr(name) for name in data.get("annexes") or []] if site.is_group else []
-	allowed = {row["value"] for row in _annexes(site, producer)}
-	if any(name not in allowed for name in chosen):
-		frappe.throw(_("Choose annexes of this facility."), frappe.PermissionError)
-	# A composite request lists the annexes it covers (the request requires them then); none chosen, it
-	# covers the facility alone
-	request.is_composite_facility = 1 if chosen else 0
-	request.set("annexes", [{"annex": name} for name in chosen])
-
 	request.set(
 		"facility_uoms",
 		[
@@ -313,7 +302,6 @@ def get_service_request(producer: frappe._dict, name: str) -> dict:
 				{"waste_type": row.waste_type, "wastes": parse_waste_items(row.waste_item)}
 				for row in request.waste_types
 			],
-			"annexes": [row.annex for row in request.annexes],
 		},
 		"comments": comments.thread(request),
 		"attachments_left": comments.attachments_left(request),
@@ -474,23 +462,6 @@ def _documents(facility: str, service_type: str) -> dict:
 			"expiry_date": on_file.expiry_date,
 		},
 	}
-
-
-def _annexes(site, producer: frappe._dict) -> list[dict]:
-	"""A composite facility's annexes (its child facilities, the producer's own), in the tree's order."""
-	if not site.is_group:
-		return []
-	owned = set(owned_names("Facility", producer))
-	return [
-		{"value": row.name, "label": row.facility_name}
-		for row in frappe.get_all(
-			"Facility",
-			filters={"parent_facility": site.name},
-			fields=["name", "facility_name"],
-			order_by="lft",
-		)
-		if row.name in owned
-	]
 
 
 def _service(service_type: str | None) -> frappe._dict:

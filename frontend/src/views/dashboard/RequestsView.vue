@@ -4,8 +4,7 @@
        it; then Ozone's sales team reviews it, and may ask for clarification in its comments
        (CommentThread) before the quotation; a request that has turned into one moves to the Quotations page. The form asks only what the producer knows: the size in the Service Setup's unit, the
        wastes of each waste type (its defaults start it, and stay unless the service allows removing them;
-       others may be added), the annexes a composite
-       facility's request covers, when it starts and for how long, and the license it holds when
+       others may be added), when it starts and for how long, and the license it holds when
        the service grants one. -->
 	<section>
 		<DashboardHeading
@@ -291,31 +290,6 @@
 							@update:model-value="addWaste(type.waste_type, $event)"
 						/>
 					</div>
-				</div>
-			</fieldset>
-
-			<!-- A composite facility: the annexes the request covers -->
-			<fieldset v-if="spec?.annexes.length" class="mt-8">
-				<legend class="text-caption font-bold text-site-heading">
-					{{ t("dashboard.requests.annexes") }}
-				</legend>
-				<p class="mt-1 text-caption text-site-muted">
-					{{ t("dashboard.requests.annexesHint") }}
-				</p>
-				<div class="mt-3 flex flex-wrap gap-3">
-					<label
-						v-for="annex in spec.annexes"
-						:key="annex.value"
-						class="flex cursor-pointer items-center gap-3 rounded-2xl border-2 border-site-line px-4 py-3 font-bold text-site-heading has-[:checked]:border-brand-green dark:has-[:checked]:border-brand-leaf"
-					>
-						<input
-							v-model="annexes"
-							type="checkbox"
-							:value="annex.value"
-							class="size-5 rounded accent-brand-green"
-						/>
-						{{ annex.label }}
-					</label>
 				</div>
 			</fieldset>
 
@@ -668,8 +642,6 @@ const draft = reactive(blank());
 const parts = reactive<Record<string, string>>({});
 /** Each waste type's wastes, as chosen: its defaults to start with, then those the producer adds. */
 const chosen = reactive<Record<string, string[]>>({});
-/** The annexes a composite facility's request covers: all of them, unless unticked. */
-const annexes = ref<string[]>([]);
 /** The required document, when the facility has none on file: one of the service's, numbered and uploaded. */
 const doc = reactive(blankDocument());
 
@@ -751,7 +723,7 @@ async function edit(name: string) {
 	window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-/** A Draft's own size, wastes and annexes, once the form for its facility and service is known. */
+/** A Draft's own size and wastes, once the form for its facility and service is known. */
 async function applyPrefill(result: RequestForm) {
 	const values = prefill;
 	prefill = null;
@@ -764,8 +736,6 @@ async function applyPrefill(result: RequestForm) {
 	for (const row of values.waste_types) {
 		if (row.waste_type in chosen) chosen[row.waste_type] = [...row.wastes];
 	}
-	const annexNames = new Set(result.annexes.map((annex) => annex.value));
-	annexes.value = values.annexes.filter((name) => annexNames.has(name));
 	await nextTick(); // after the unit's own reset of its parts
 	for (const part of values.facility_uoms) parts[part.uom] = String(part.uom_value);
 }
@@ -803,7 +773,6 @@ watch(
 			for (const key of Object.keys(chosen)) delete chosen[key];
 			for (const type of result.waste_types)
 				chosen[type.waste_type] = type.defaults.map((waste) => waste.value);
-			annexes.value = result.annexes.map((annex) => annex.value);
 			Object.assign(doc, blankDocument());
 			if (prefill?.facility === facility && prefill.service_type === serviceType)
 				await applyPrefill(result);
@@ -914,7 +883,6 @@ const form = useFormSubmit<string>({
 				waste_type: type.waste_type,
 				wastes: chosen[type.waste_type] ?? [],
 			})),
-			annexes: spec.value?.annexes.length ? annexes.value : undefined,
 			document:
 				documentNeeded.value && documentType.value
 					? {
