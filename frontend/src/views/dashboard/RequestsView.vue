@@ -479,28 +479,28 @@
 </template>
 
 <script lang="ts" setup>
-import { computed, nextTick, onMounted, reactive, ref, watch } from "vue";
-import { useI18n } from "vue-i18n";
-import { useRoute } from "vue-router";
-import LucideClipboardList from "~icons/lucide/clipboard-list";
-import LucideFileCheck from "~icons/lucide/file-check";
-import LucideLock from "~icons/lucide/lock";
-import LucideMessageSquare from "~icons/lucide/message-square";
-import LucidePencil from "~icons/lucide/pencil";
-import LucidePlus from "~icons/lucide/plus";
-import LucideSend from "~icons/lucide/send";
-import LucideX from "~icons/lucide/x";
+import { computed, nextTick, onMounted, reactive, ref, watch } from "vue"
+import { useI18n } from "vue-i18n"
+import { useRoute } from "vue-router"
+import LucideClipboardList from "~icons/lucide/clipboard-list"
+import LucideFileCheck from "~icons/lucide/file-check"
+import LucideLock from "~icons/lucide/lock"
+import LucideMessageSquare from "~icons/lucide/message-square"
+import LucidePencil from "~icons/lucide/pencil"
+import LucidePlus from "~icons/lucide/plus"
+import LucideSend from "~icons/lucide/send"
+import LucideX from "~icons/lucide/x"
 
-import BaseButton from "@/components/base/BaseButton.vue";
-import BaseCard from "@/components/base/BaseCard.vue";
-import BaseInput from "@/components/base/BaseInput.vue";
-import BaseNotice from "@/components/base/BaseNotice.vue";
-import BaseSelect from "@/components/base/BaseSelect.vue";
-import CommentThread from "@/components/dashboard/CommentThread.vue";
-import DashboardHeading from "@/components/dashboard/DashboardHeading.vue";
-import FileField from "@/components/dashboard/FileField.vue";
-import { refusal, useFormSubmit } from "@/composables/useFormSubmit";
-import { dashboardPath, localePath } from "@/config/site";
+import BaseButton from "@/components/base/BaseButton.vue"
+import BaseCard from "@/components/base/BaseCard.vue"
+import BaseInput from "@/components/base/BaseInput.vue"
+import BaseNotice from "@/components/base/BaseNotice.vue"
+import BaseSelect from "@/components/base/BaseSelect.vue"
+import CommentThread from "@/components/dashboard/CommentThread.vue"
+import DashboardHeading from "@/components/dashboard/DashboardHeading.vue"
+import FileField from "@/components/dashboard/FileField.vue"
+import { refusal, useFormSubmit } from "@/composables/useFormSubmit"
+import { dashboardPath, localePath } from "@/config/site"
 import {
 	type Option,
 	type RequestDetail,
@@ -515,135 +515,137 @@ import {
 	getServiceRequests,
 	saveServiceRequest,
 	submitServiceRequest,
-} from "@/services/portal";
-import type { LocaleCode } from "@/types";
-import { durationBetween, minimumEndDate } from "@/utils/duration";
-import { statusBadge } from "@/utils/status";
+} from "@/services/portal"
+import type { LocaleCode } from "@/types"
+import { durationBetween, minimumEndDate } from "@/utils/duration"
+import { statusBadge } from "@/utils/status"
 
-const { t, locale } = useI18n();
-const route = useRoute();
+const { t, locale } = useI18n()
+const route = useRoute()
 
-const requests = ref<ServiceRequest[] | null>(null);
-const options = ref<RequestOptions | null>(null);
-const failed = ref(false);
+const requests = ref<ServiceRequest[] | null>(null)
+const options = ref<RequestOptions | null>(null)
+const failed = ref(false)
 /** The success message's key: a request sent, or a draft saved. */
-const sent = ref("");
-const filters = reactive({ facility: "", service_type: "", status: "" });
-const filtered = computed(() => Object.values(filters).some(Boolean));
+const sent = ref("")
+const filters = reactive({ facility: "", service_type: "", status: "" })
+const filtered = computed(() => Object.values(filters).some(Boolean))
 const facilitiesLink = computed(() =>
-	localePath(`${dashboardPath}/facilities`, locale.value as LocaleCode)
-);
+	localePath(`${dashboardPath}/facilities`, locale.value as LocaleCode),
+)
 
 onMounted(async () => {
 	try {
-		[requests.value, options.value] = await Promise.all([
+		;[requests.value, options.value] = await Promise.all([
 			getServiceRequests(),
 			getRequestOptions(),
-		]);
+		])
 	} catch {
-		failed.value = true;
-		return;
+		failed.value = true
+		return
 	}
 	// Opened from a facility's "Request a service": the form starts on that facility.
-	const facility = typeof route.query.facility === "string" ? route.query.facility : "";
-	if (facility && options.value.facilities.some((f) => f.value === facility)) open(facility);
-});
+	const facility =
+		typeof route.query.facility === "string" ? route.query.facility : ""
+	if (facility && options.value.facilities.some((f) => f.value === facility))
+		open(facility)
+})
 
 // Each filter change fetches anew; only the latest call's answer is shown. A reset after sending
 // already has the fresh list, so it doesn't fetch again.
-let fetches = 0;
-let skipFetch = false;
+let fetches = 0
+let skipFetch = false
 watch(filters, async () => {
 	if (skipFetch) {
-		skipFetch = false;
-		return;
+		skipFetch = false
+		return
 	}
-	const call = ++fetches;
+	const call = ++fetches
 	try {
 		const result = await getServiceRequests(
-			Object.fromEntries(Object.entries(filters).filter(([, value]) => value))
-		);
-		if (call === fetches) requests.value = result;
+			Object.fromEntries(Object.entries(filters).filter(([, value]) => value)),
+		)
+		if (call === fetches) requests.value = result
 	} catch {
-		if (call === fetches) failed.value = true;
+		if (call === fetches) failed.value = true
 	}
-});
+})
 
 const rowButton =
-	"inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-label font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-leaf disabled:opacity-60";
+	"inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-label font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-leaf disabled:opacity-60"
 
 // A sent request's comments: shown while Ozone's team waits for an answer, else when opened.
-const threads = reactive<Record<string, boolean>>({});
+const threads = reactive<Record<string, boolean>>({})
 function threadOpen(request: ServiceRequest): boolean {
-	return threads[request.name] ?? request.status === "Require Clarification";
+	return threads[request.name] ?? request.status === "Require Clarification"
 }
 
 /** The producer's answer to the team's clarification: the request is Clarified at once (the team asks
  *  again or quotes it), and its thread stays open on the answer. */
 async function clarify(request: ServiceRequest, text: string, files: string[]) {
-	const detail = await clarifyRequest(request.name, text, files);
-	request.status = detail.status;
-	request.status_label = detail.status_label;
-	request.status_color = detail.status_color;
-	threads[request.name] = true;
-	return detail;
+	const detail = await clarifyRequest(request.name, text, files)
+	request.status = detail.status
+	request.status_label = detail.status_label
+	request.status_color = detail.status_color
+	threads[request.name] = true
+	return detail
 }
 
 // Sending a Draft from the list.
-const confirming = ref<string | null>(null);
-const busyRow = ref<string | null>(null);
-const rowError = reactive<Record<string, string>>({});
+const confirming = ref<string | null>(null)
+const busyRow = ref<string | null>(null)
+const rowError = reactive<Record<string, string>>({})
 
 async function submitDraft(name: string) {
-	busyRow.value = name;
-	delete rowError[name];
+	busyRow.value = name
+	delete rowError[name]
 	try {
-		const result = await submitServiceRequest(name);
-		showList(result.requests);
-		sent.value = "dashboard.requests.sent";
+		const result = await submitServiceRequest(name)
+		showList(result.requests)
+		sent.value = "dashboard.requests.sent"
 	} catch (error) {
-		rowError[name] = refusal(error, t);
+		rowError[name] = refusal(error, t)
 	} finally {
-		busyRow.value = null;
-		confirming.value = null;
+		busyRow.value = null
+		confirming.value = null
 	}
 }
 
 /** A list fresh from the server (all requests): the filters are cleared without fetching again. */
 function showList(list: ServiceRequest[]) {
-	fetches++; // an older filter fetch still running mustn't replace this list
+	fetches++ // an older filter fetch still running mustn't replace this list
 	if (Object.values(filters).some(Boolean)) {
-		skipFetch = true;
-		Object.assign(filters, { facility: "", service_type: "", status: "" });
+		skipFetch = true
+		Object.assign(filters, { facility: "", service_type: "", status: "" })
 	}
-	requests.value = list;
+	requests.value = list
 }
 
 function withAll(list: Option[]): Option[] {
-	return [{ value: "", label: t("dashboard.requests.all") }, ...list];
+	return [{ value: "", label: t("dashboard.requests.all") }, ...list]
 }
 
 function formatDate(value: string): string {
 	return new Intl.DateTimeFormat(locale.value, { dateStyle: "medium" }).format(
-		new Date(value.replace(" ", "T"))
-	);
+		new Date(value.replace(" ", "T")),
+	)
 }
 
 // The form: a new request, or a Draft being changed (editingName).
-const editing = ref(false);
-const editingName = ref<string | null>(null);
+const editing = ref(false)
+const editingName = ref<string | null>(null)
 /** Whether the form is being sent to Ozone's team (else saved as a Draft). */
-const submitting = ref(false);
+const submitting = ref(false)
 /** A Draft's values, applied once its facility and service have loaded the form. */
-let prefill: RequestDetail["values"] | null = null;
-const spec = ref<RequestForm | null>(null);
-const formFailed = ref("");
-const draft = reactive(blank());
-const parts = reactive<Record<string, string>>({});
+let prefill: RequestDetail["values"] | null = null
+const spec = ref<RequestForm | null>(null)
+const formFailed = ref("")
+const draft = reactive(blank())
+const parts = reactive<Record<string, string>>({})
 /** Each waste type's wastes, as chosen: its defaults to start with, then those the producer adds. */
-const chosen = reactive<Record<string, string[]>>({});
+const chosen = reactive<Record<string, string[]>>({})
 /** The required document, when the facility has none on file: one of the service's, numbered and uploaded. */
-const doc = reactive(blankDocument());
+const doc = reactive(blankDocument())
 
 function blankDocument() {
 	return {
@@ -652,22 +654,24 @@ function blankDocument() {
 		credential: null as string | null,
 		issue_date: "",
 		expiry_date: "",
-	};
+	}
 }
 const documentOptions = computed(() =>
 	(spec.value?.documents.required ?? []).map((d) => ({
 		value: `${d.credential_type}::${d.document_type}`,
 		label: d.label,
-	}))
-);
+	})),
+)
 const documentType = computed(() =>
 	spec.value?.documents.required.find(
-		(d) => `${d.credential_type}::${d.document_type}` === doc.key
-	)
-);
+		(d) => `${d.credential_type}::${d.document_type}` === doc.key,
+	),
+)
 const documentNeeded = computed(
-	() => Boolean(spec.value?.documents.required.length) && !spec.value?.documents.on_file
-);
+	() =>
+		Boolean(spec.value?.documents.required.length) &&
+		!spec.value?.documents.on_file,
+)
 
 function blank() {
 	return {
@@ -680,37 +684,37 @@ function blank() {
 		license_status: "",
 		license_no: "",
 		license_document: "" as string | null,
-	};
+	}
 }
 
 function open(facility = "") {
-	Object.assign(draft, blank(), { facility });
-	editingName.value = null;
-	prefill = null;
-	spec.value = null;
-	formFailed.value = "";
-	sent.value = "";
-	form.reset();
-	editing.value = true;
+	Object.assign(draft, blank(), { facility })
+	editingName.value = null
+	prefill = null
+	spec.value = null
+	formFailed.value = ""
+	sent.value = ""
+	form.reset()
+	editing.value = true
 }
 
 /** Change a Draft: the form opens on its values. */
 async function edit(name: string) {
-	busyRow.value = name;
-	delete rowError[name];
-	let detail: RequestDetail;
+	busyRow.value = name
+	delete rowError[name]
+	let detail: RequestDetail
 	try {
-		detail = await getServiceRequest(name);
+		detail = await getServiceRequest(name)
 	} catch (error) {
-		rowError[name] = refusal(error, t);
-		return;
+		rowError[name] = refusal(error, t)
+		return
 	} finally {
-		busyRow.value = null;
+		busyRow.value = null
 	}
-	const values = detail.values;
-	open();
-	editingName.value = name;
-	prefill = values;
+	const values = detail.values
+	open()
+	editingName.value = name
+	prefill = values
 	Object.assign(draft, {
 		facility: values.facility,
 		service_type: values.service_type,
@@ -719,159 +723,189 @@ async function edit(name: string) {
 		license_status: values.license_status ?? "",
 		license_no: values.license_no ?? "",
 		license_document: values.license_document,
-	});
-	window.scrollTo({ top: 0, behavior: "smooth" });
+	})
+	window.scrollTo({ top: 0, behavior: "smooth" })
 }
 
 /** A Draft's own size and wastes, once the form for its facility and service is known. */
 async function applyPrefill(result: RequestForm) {
-	const values = prefill;
-	prefill = null;
-	if (!values) return;
+	const values = prefill
+	prefill = null
+	if (!values) return
 	if (result.uoms.some((u) => u.value === values.facility_uom))
-		draft.facility_uom = values.facility_uom ?? "";
+		draft.facility_uom = values.facility_uom ?? ""
 	draft.facility_measurement = values.facility_measurement
 		? String(values.facility_measurement)
-		: "";
+		: ""
 	for (const row of values.waste_types) {
-		if (row.waste_type in chosen) chosen[row.waste_type] = [...row.wastes];
+		if (row.waste_type in chosen) chosen[row.waste_type] = [...row.wastes]
 	}
-	await nextTick(); // after the unit's own reset of its parts
-	for (const part of values.facility_uoms) parts[part.uom] = String(part.uom_value);
+	await nextTick() // after the unit's own reset of its parts
+	for (const part of values.facility_uoms)
+		parts[part.uom] = String(part.uom_value)
 }
 
 /** A Duration-Based service's earliest end date: the end date starts there, or moves up to it. */
 const minimumEnd = computed(() =>
-	minimumEndDate(draft.start_date, spec.value?.minimum_period ?? null)
-);
+	minimumEndDate(draft.start_date, spec.value?.minimum_period ?? null),
+)
 watch(minimumEnd, (minimum) => {
-	if (minimum && (!draft.end_date || draft.end_date < minimum)) draft.end_date = minimum;
-});
+	if (minimum && (!draft.end_date || draft.end_date < minimum))
+		draft.end_date = minimum
+})
 
 /** The service's duration, from its dates (naqel sets the same on save). */
-const duration = computed(() => durationBetween(draft.start_date, draft.end_date));
+const duration = computed(() =>
+	durationBetween(draft.start_date, draft.end_date),
+)
 const durationUnit = computed(() => {
-	const uom = duration.value?.uom;
-	return uom ? spec.value?.duration_uoms.find((u) => u.value === uom)?.label ?? uom : "";
-});
+	const uom = duration.value?.uom
+	return uom
+		? (spec.value?.duration_uoms.find((u) => u.value === uom)?.label ?? uom)
+		: ""
+})
 
 /** The chosen unit, and whether it is measured part by part. */
-const unit = computed(() => spec.value?.uoms.find((u) => u.value === draft.facility_uom) ?? null);
+const unit = computed(
+	() => spec.value?.uoms.find((u) => u.value === draft.facility_uom) ?? null,
+)
 
 // A facility and a service decide how the request is measured.
 watch(
 	() => [draft.facility, draft.service_type] as const,
 	async ([facility, serviceType]) => {
-		spec.value = null;
-		formFailed.value = "";
-		if (!facility || !serviceType) return;
+		spec.value = null
+		formFailed.value = ""
+		if (!facility || !serviceType) return
 		try {
-			const result = await getRequestForm(facility, serviceType, editingName.value);
-			if (draft.facility !== facility || draft.service_type !== serviceType) return;
-			spec.value = result;
-			draft.facility_uom = result.uoms[0]?.value ?? "";
-			for (const key of Object.keys(chosen)) delete chosen[key];
+			const result = await getRequestForm(
+				facility,
+				serviceType,
+				editingName.value,
+			)
+			if (draft.facility !== facility || draft.service_type !== serviceType)
+				return
+			spec.value = result
+			draft.facility_uom = result.uoms[0]?.value ?? ""
+			for (const key of Object.keys(chosen)) delete chosen[key]
 			for (const type of result.waste_types)
-				chosen[type.waste_type] = type.defaults.map((waste) => waste.value);
-			Object.assign(doc, blankDocument());
-			if (prefill?.facility === facility && prefill.service_type === serviceType)
-				await applyPrefill(result);
-			else prefill = null;
+				chosen[type.waste_type] = type.defaults.map((waste) => waste.value)
+			Object.assign(doc, blankDocument())
+			if (
+				prefill?.facility === facility &&
+				prefill.service_type === serviceType
+			)
+				await applyPrefill(result)
+			else prefill = null
 		} catch (error) {
-			formFailed.value = refusal(error, t);
+			formFailed.value = refusal(error, t)
 		}
-	}
-);
+	},
+)
 watch(unit, () => {
-	for (const key of Object.keys(parts)) delete parts[key];
-});
+	for (const key of Object.keys(parts)) delete parts[key]
+})
 
 /** The wastes a type can still take: its own, less those already chosen. */
 function addable(type: RequestWasteType): Option[] {
-	const taken = new Set(chosen[type.waste_type] ?? []);
-	return type.wastes.filter((waste) => !taken.has(waste.value));
+	const taken = new Set(chosen[type.waste_type] ?? [])
+	return type.wastes.filter((waste) => !taken.has(waste.value))
 }
 
 /** A default waste the service keeps (it can't be removed). */
 function isLocked(type: RequestWasteType, name: string): boolean {
 	return (
-		Boolean(spec.value?.defaults_locked) && type.defaults.some((waste) => waste.value === name)
-	);
+		Boolean(spec.value?.defaults_locked) &&
+		type.defaults.some((waste) => waste.value === name)
+	)
 }
 
 function wasteLabel(type: RequestWasteType, name: string): string {
-	const known = [...type.defaults, ...type.wastes];
-	return known.find((waste) => waste.value === name)?.label ?? name;
+	const known = [...type.defaults, ...type.wastes]
+	return known.find((waste) => waste.value === name)?.label ?? name
 }
 
 function addWaste(wasteType: string, name: string) {
-	if (name && !chosen[wasteType]?.includes(name)) chosen[wasteType]?.push(name);
+	if (name && !chosen[wasteType]?.includes(name)) chosen[wasteType]?.push(name)
 }
 
 function removeWaste(wasteType: string, name: string) {
-	chosen[wasteType] = (chosen[wasteType] ?? []).filter((waste) => waste !== name);
+	chosen[wasteType] = (chosen[wasteType] ?? []).filter(
+		(waste) => waste !== name,
+	)
 }
 
 /** A size: above zero, and whole when the unit counts things. */
 function sizeError(value: string, whole: 0 | 1): string | undefined {
-	const number = Number(value);
-	if (!value || !(number > 0)) return t("dashboard.requests.positive");
-	if (whole && !Number.isInteger(number)) return t("dashboard.requests.wholeNumber");
-	return undefined;
+	const number = Number(value)
+	if (!value || !(number > 0)) return t("dashboard.requests.positive")
+	if (whole && !Number.isInteger(number))
+		return t("dashboard.requests.wholeNumber")
+	return undefined
 }
 
 const form = useFormSubmit<string>({
 	validate: () => {
-		const errors: Record<string, string> = {};
-		const required = t("auth.errors.required");
-		if (!draft.facility) errors.facility = required;
-		if (!draft.service_type) errors.service_type = required;
-		if (!spec.value) return errors;
+		const errors: Record<string, string> = {}
+		const required = t("auth.errors.required")
+		if (!draft.facility) errors.facility = required
+		if (!draft.service_type) errors.service_type = required
+		if (!spec.value) return errors
 		if (unit.value && !unit.value.composite) {
-			const error = sizeError(draft.facility_measurement, unit.value.whole_number);
-			if (error) errors.facility_measurement = error;
+			const error = sizeError(
+				draft.facility_measurement,
+				unit.value.whole_number,
+			)
+			if (error) errors.facility_measurement = error
 		}
 		for (const part of unit.value?.composite ? unit.value.parts : []) {
-			const error = sizeError(parts[part.value] ?? "", part.whole_number);
-			if (error) errors[`part:${part.value}`] = error;
+			const error = sizeError(parts[part.value] ?? "", part.whole_number)
+			if (error) errors[`part:${part.value}`] = error
 		}
-		if (!draft.start_date) errors.start_date = required;
+		if (!draft.start_date) errors.start_date = required
 		for (const type of spec.value.waste_types) {
 			if (!(chosen[type.waste_type] ?? []).length)
-				errors[`wastes:${type.waste_type}`] = t("dashboard.requests.wasteRequired");
+				errors[`wastes:${type.waste_type}`] = t(
+					"dashboard.requests.wasteRequired",
+				)
 		}
 		if (documentNeeded.value) {
-			if (!doc.key) errors["document:type"] = required;
-			if (!doc.document_number.trim()) errors["document:number"] = required;
-			if (!doc.credential) errors["document:file"] = t("dashboard.facilities.fileRequired");
+			if (!doc.key) errors["document:type"] = required
+			if (!doc.document_number.trim()) errors["document:number"] = required
+			if (!doc.credential)
+				errors["document:file"] = t("dashboard.facilities.fileRequired")
 		}
 		if (spec.value.has_end_date) {
-			if (!draft.end_date) errors.end_date = required;
+			if (!draft.end_date) errors.end_date = required
 			else if (draft.start_date && draft.end_date < draft.start_date)
-				errors.end_date = t("dashboard.requests.endBeforeStart");
+				errors.end_date = t("dashboard.requests.endBeforeStart")
 			else if (minimumEnd.value && draft.end_date < minimumEnd.value)
-				errors.end_date = t("dashboard.requests.endBeforeMinimum");
+				errors.end_date = t("dashboard.requests.endBeforeMinimum")
 		}
-		if (spec.value.grants_license && !draft.license_status) errors.license_status = required;
+		if (spec.value.grants_license && !draft.license_status)
+			errors.license_status = required
 		if (draft.license_status === "Renewal" && !draft.license_no.trim())
-			errors.license_no = required;
-		return errors;
+			errors.license_no = required
+		return errors
 	},
 	send: async () => {
-		const composite = unit.value?.composite;
-		const renewal = Boolean(spec.value?.grants_license) && draft.license_status === "Renewal";
+		const composite = unit.value?.composite
+		const renewal =
+			Boolean(spec.value?.grants_license) && draft.license_status === "Renewal"
 		const result = await saveServiceRequest({
 			name: editingName.value ?? undefined,
 			submit: submitting.value,
 			facility: draft.facility,
 			service_type: draft.service_type,
 			facility_uom: draft.facility_uom,
-			facility_measurement: composite ? null : Number(draft.facility_measurement),
+			facility_measurement: composite
+				? null
+				: Number(draft.facility_measurement),
 			facility_uoms: composite
 				? (unit.value?.parts ?? []).map((part) => ({
 						uom: part.value,
 						uom_value: Number(parts[part.value]),
-				  }))
+					}))
 				: undefined,
 			start_date: draft.start_date,
 			end_date: spec.value?.has_end_date ? draft.end_date : null,
@@ -892,19 +926,21 @@ const form = useFormSubmit<string>({
 							credential: doc.credential,
 							issue_date: doc.issue_date || null,
 							expiry_date: doc.expiry_date || null,
-					  }
+						}
 					: undefined,
-		});
-		showList(result.requests);
+		})
+		showList(result.requests)
 	},
-});
+})
 
 async function send(submit: boolean) {
-	submitting.value = submit;
+	submitting.value = submit
 	if (await form.submit()) {
-		editing.value = false;
-		editingName.value = null;
-		sent.value = submit ? "dashboard.requests.sent" : "dashboard.requests.draftSaved";
+		editing.value = false
+		editingName.value = null
+		sent.value = submit
+			? "dashboard.requests.sent"
+			: "dashboard.requests.draftSaved"
 	}
 }
 </script>

@@ -35,9 +35,11 @@ repos:
     hooks:
       - id: prettier
         types_or: [javascript, vue, scss]
-        # Ignore any files that might contain jinja / bundles
+        # Ignore any files that might contain jinja / bundles, and the SPA: frontend/ is formatted by biome
+        # (frontend/biome.json), which CI's Frontend > Lint checks
         exclude: |
             (?x)^(
+                frontend/.*|
                 ozone/public/dist/.*|
                 .*node_modules.*|
                 .*boilerplate.*|

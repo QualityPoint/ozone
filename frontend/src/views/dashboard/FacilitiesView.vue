@@ -285,26 +285,26 @@
 </template>
 
 <script lang="ts" setup>
-import { computed, onMounted, reactive, ref, watch } from "vue";
-import { useI18n } from "vue-i18n";
-import LucideClipboardPlus from "~icons/lucide/clipboard-plus";
-import LucideHistory from "~icons/lucide/history";
-import LucideMapPin from "~icons/lucide/map-pin";
-import LucidePencil from "~icons/lucide/pencil";
-import LucidePlus from "~icons/lucide/plus";
-import LucideStore from "~icons/lucide/store";
+import { computed, onMounted, reactive, ref, watch } from "vue"
+import { useI18n } from "vue-i18n"
+import LucideClipboardPlus from "~icons/lucide/clipboard-plus"
+import LucideHistory from "~icons/lucide/history"
+import LucideMapPin from "~icons/lucide/map-pin"
+import LucidePencil from "~icons/lucide/pencil"
+import LucidePlus from "~icons/lucide/plus"
+import LucideStore from "~icons/lucide/store"
 
-import BaseButton from "@/components/base/BaseButton.vue";
-import BaseCard from "@/components/base/BaseCard.vue";
-import BaseInput from "@/components/base/BaseInput.vue";
-import BaseNotice from "@/components/base/BaseNotice.vue";
-import DashboardHeading from "@/components/dashboard/DashboardHeading.vue";
-import FacilityMap from "@/components/dashboard/FacilityMap.vue";
-import FileField from "@/components/dashboard/FileField.vue";
-import IsicPicker from "@/components/dashboard/IsicPicker.vue";
-import RegionPicker from "@/components/dashboard/RegionPicker.vue";
-import { useFormSubmit } from "@/composables/useFormSubmit";
-import { dashboardPath, localePath } from "@/config/site";
+import BaseButton from "@/components/base/BaseButton.vue"
+import BaseCard from "@/components/base/BaseCard.vue"
+import BaseInput from "@/components/base/BaseInput.vue"
+import BaseNotice from "@/components/base/BaseNotice.vue"
+import DashboardHeading from "@/components/dashboard/DashboardHeading.vue"
+import FacilityMap from "@/components/dashboard/FacilityMap.vue"
+import FileField from "@/components/dashboard/FileField.vue"
+import IsicPicker from "@/components/dashboard/IsicPicker.vue"
+import RegionPicker from "@/components/dashboard/RegionPicker.vue"
+import { useFormSubmit } from "@/composables/useFormSubmit"
+import { dashboardPath, localePath } from "@/config/site"
 import {
 	type Facility,
 	type FacilityActivity,
@@ -316,115 +316,117 @@ import {
 	getFacilitySettings,
 	regionAt,
 	saveFacility,
-} from "@/services/portal";
-import { useUserStore } from "@/stores/user";
-import type { LocaleCode } from "@/types";
-import { statusBadge } from "@/utils/status";
+} from "@/services/portal"
+import { useUserStore } from "@/stores/user"
+import type { LocaleCode } from "@/types"
+import { statusBadge } from "@/utils/status"
 
-const { t, locale } = useI18n();
+const { t, locale } = useI18n()
 
-const user = useUserStore();
-const facilities = ref<Facility[] | null>(null);
+const user = useUserStore()
+const facilities = ref<Facility[] | null>(null)
 /** The producer has no facility yet: this page is its first step (guards.ts sends it here). */
-const first = ref(false);
+const first = ref(false)
 /** The first facility, once saved: the next step is a service for it. */
-const created = ref<string | null>(null);
-const settings = ref<FacilitySettings | null>(null);
-const failed = ref(false);
+const created = ref<string | null>(null)
+const settings = ref<FacilitySettings | null>(null)
+const failed = ref(false)
 
 onMounted(async () => {
 	try {
-		[facilities.value, settings.value] = await Promise.all([
+		;[facilities.value, settings.value] = await Promise.all([
 			getFacilities(),
 			getFacilitySettings(),
-		]);
+		])
 	} catch {
-		failed.value = true;
-		return;
+		failed.value = true
+		return
 	}
 	if (!facilities.value.length) {
-		first.value = true;
-		edit(null);
+		first.value = true
+		edit(null)
 	}
-});
+})
 
 function requestLink(facility: string) {
 	return {
 		path: localePath(`${dashboardPath}/requests`, locale.value as LocaleCode),
 		query: { facility },
-	};
+	}
 }
 
 // What a facility has led to, shown under it on demand.
-const shown = ref<string | null>(null);
-const activity = ref<FacilityActivity | null>(null);
-const activityFailed = ref(false);
+const shown = ref<string | null>(null)
+const activity = ref<FacilityActivity | null>(null)
+const activityFailed = ref(false)
 const activityRows = computed(() =>
 	activity.value
 		? (["requests", "quotations", "contracts", "operation_orders"] as const)
 				.map((kind) => ({ kind, rows: activity.value?.[kind] ?? [] }))
 				.filter((group) => group.rows.length)
-		: []
-);
+		: [],
+)
 
 async function toggleActivity(name: string) {
 	if (shown.value === name) {
-		shown.value = null;
-		return;
+		shown.value = null
+		return
 	}
-	shown.value = name;
-	activity.value = null;
-	activityFailed.value = false;
+	shown.value = name
+	activity.value = null
+	activityFailed.value = false
 	try {
-		const result = await getFacilityActivity(name);
-		if (shown.value === name) activity.value = result;
+		const result = await getFacilityActivity(name)
+		if (shown.value === name) activity.value = result
 	} catch {
-		if (shown.value === name) activityFailed.value = true;
+		if (shown.value === name) activityFailed.value = true
 	}
 }
 
 // The form.
-const editing = ref(false);
+const editing = ref(false)
 /** A new key per opened form, so the activity picker starts over each time. */
-const formKey = ref(0);
-const draft = reactive<FacilityInput>(blank());
-const draftIsic = ref<string | null>(null);
+const formKey = ref(0)
+const draft = reactive<FacilityInput>(blank())
+const draftIsic = ref<string | null>(null)
 /** The region field is named by the level Naqel Settings picks it at (District, City…). */
-const regionLevels = ["Region", "City", "Municipality", "District"] as const;
+const regionLevels = ["Region", "City", "Municipality", "District"] as const
 const regionLabel = computed(() => {
-	const level = settings.value?.region_level;
+	const level = settings.value?.region_level
 	return regionLevels.find((l) => l === level)
 		? t(`dashboard.facilities.regionLevels.${level}`)
-		: t("dashboard.facilities.region");
-});
+		: t("dashboard.facilities.region")
+})
 /** The chosen region as the picker shows it. */
-const draftRegion = ref<string | null>(null);
+const draftRegion = ref<string | null>(null)
 /** The address parts the chosen region fills: read only then (the server sets them from the region too). */
-const regionFills = reactive({ city: false, district: false });
+const regionFills = reactive({ city: false, district: false })
 
 function applyRegion(region: RegionOption) {
-	draft.region = region.value;
-	draftRegion.value = [region.label, ...region.within].join(t("dashboard.separator"));
-	regionFills.city = Boolean(region.city);
-	regionFills.district = Boolean(region.district);
-	if (region.city) draft.city = region.city;
-	if (region.district) draft.district = region.district;
+	draft.region = region.value
+	draftRegion.value = [region.label, ...region.within].join(
+		t("dashboard.separator"),
+	)
+	regionFills.city = Boolean(region.city)
+	regionFills.district = Boolean(region.district)
+	if (region.city) draft.city = region.city
+	if (region.district) draft.district = region.district
 }
 
 // A pin dropped on the map picks the region it falls in (the producer can still choose another)
 watch(
 	() => [draft.latitude, draft.longitude] as const,
 	async ([latitude, longitude], before) => {
-		if (!editing.value || !settings.value?.requires_region) return;
-		if (latitude == null || longitude == null) return;
-		if (before && before[0] === latitude && before[1] === longitude) return;
-		const region = await regionAt(latitude, longitude).catch(() => null);
+		if (!editing.value || !settings.value?.requires_region) return
+		if (latitude == null || longitude == null) return
+		if (before && before[0] === latitude && before[1] === longitude) return
+		const region = await regionAt(latitude, longitude).catch(() => null)
 		if (region && draft.latitude === latitude && draft.longitude === longitude)
-			applyRegion(region);
-	}
-);
+			applyRegion(region)
+	},
+)
 /** The address document the facility had when the form opened: a saved one can't remove it (naqel's Facility). */
-const savedAddressDocument = ref<string | null>(null);
+const savedAddressDocument = ref<string | null>(null)
 
 function blank(): FacilityInput {
 	return {
@@ -442,12 +444,12 @@ function blank(): FacilityInput {
 		pincode: "",
 		country: settings.value?.country ?? "",
 		address_document: null,
-	};
+	}
 }
 
 /** Opens the form: a facility to edit, or a new one. */
 function edit(facility: Facility | null) {
-	Object.assign(draft, blank(), { name: undefined });
+	Object.assign(draft, blank(), { name: undefined })
 	if (facility) {
 		Object.assign(draft, {
 			name: facility.name,
@@ -465,64 +467,70 @@ function edit(facility: Facility | null) {
 			pincode: facility.pincode ?? "",
 			country: facility.country ?? settings.value?.country ?? "",
 			address_document: facility.address_document ?? null,
-		});
-		draftIsic.value = facility.isic_title;
-		draftRegion.value = facility.region_title;
+		})
+		draftIsic.value = facility.isic_title
+		draftRegion.value = facility.region_title
 		Object.assign(regionFills, {
 			city: Boolean(facility.region),
 			district: false,
-		});
+		})
 	} else {
-		draftIsic.value = null;
-		draftRegion.value = null;
-		Object.assign(regionFills, { city: false, district: false });
+		draftIsic.value = null
+		draftRegion.value = null
+		Object.assign(regionFills, { city: false, district: false })
 	}
-	savedAddressDocument.value = facility?.address_document ?? null;
-	form.reset();
-	formKey.value++;
-	editing.value = true;
+	savedAddressDocument.value = facility?.address_document ?? null
+	form.reset()
+	formKey.value++
+	editing.value = true
 }
 
 const form = useFormSubmit<string>({
 	validate: () => {
-		const errors: Record<string, string> = {};
-		const required = t("auth.errors.required");
-		if (!draft.facility_name.trim()) errors.facility_name = required;
+		const errors: Record<string, string> = {}
+		const required = t("auth.errors.required")
+		if (!draft.facility_name.trim()) errors.facility_name = required
 		if (!draft.isic_classification)
-			errors.isic_classification = t("dashboard.facilities.isicPick");
-		if (!draft.street.trim()) errors.street = required;
-		if (!draft.city.trim()) errors.city = required;
+			errors.isic_classification = t("dashboard.facilities.isicPick")
+		if (!draft.street.trim()) errors.street = required
+		if (!draft.city.trim()) errors.city = required
 		if (settings.value?.requires_region && !draft.region)
-			errors.region = t("dashboard.facilities.regionPick");
-		if (!draft.country.trim()) errors.country = required;
+			errors.region = t("dashboard.facilities.regionPick")
+		if (!draft.country.trim()) errors.country = required
 		const pinned =
 			draft.google_maps_location.trim() ||
-			(draft.latitude != null && draft.longitude != null);
+			(draft.latitude != null && draft.longitude != null)
 		if (settings.value?.requires_pin && !pinned)
-			errors.pin = t("dashboard.facilities.pinRequired");
+			errors.pin = t("dashboard.facilities.pinRequired")
 		// While Naqel Settings requires it: a new facility gives it, a saved one keeps the one it has (a facility saved
 		// before without one may stay so until it gets one)
-		const needsDocument = !draft.name || savedAddressDocument.value;
-		if (settings.value?.requires_address_document && needsDocument && !draft.address_document)
-			errors.address_document = t("dashboard.facilities.addressDocumentRequired");
-		return errors;
+		const needsDocument = !draft.name || savedAddressDocument.value
+		if (
+			settings.value?.requires_address_document &&
+			needsDocument &&
+			!draft.address_document
+		)
+			errors.address_document = t(
+				"dashboard.facilities.addressDocumentRequired",
+			)
+		return errors
 	},
 	send: async () => {
 		const result = await saveFacility({
 			...draft,
 			google_maps_location: draft.google_maps_location.trim(),
-		});
-		facilities.value = result.facilities;
+		})
+		facilities.value = result.facilities
 		if (first.value) {
-			first.value = false;
-			created.value = result.name;
+			first.value = false
+			created.value = result.name
 			// The session's count, so the overview opens again
-			user.reload().catch(() => {});
+			user.reload().catch(() => {})
 		}
 	},
-});
+})
 
 async function saveForm() {
-	if (await form.submit()) editing.value = false;
+	if (await form.submit()) editing.value = false
 }
 </script>
