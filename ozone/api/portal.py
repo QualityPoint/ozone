@@ -126,8 +126,13 @@ def submit_service_request(name: str) -> dict:
 
 
 @frappe.whitelist(methods=["POST"])
-def clarify_request(name: str, text: str, files: list[str] | None = None) -> dict:
+def clarify_request(name: str, text: str | None = None, files: list[str] | None = None) -> dict:
 	return requests.clarify_request(require_producer(), name, text, files)
+
+
+@frappe.whitelist(methods=["POST"])
+def withdraw_service_request(name: str, reason: str | None = None) -> dict:
+	return requests.withdraw_service_request(require_producer(), name, reason)
 
 
 @frappe.whitelist(methods=["GET"])

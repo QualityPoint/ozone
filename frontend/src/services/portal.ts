@@ -311,6 +311,12 @@ export interface ServiceRequest {
 	creation: string
 	/** The quotations Ozone's team has sent for it, newest first. */
 	quotations: QuotationSummary[]
+	/** The producer may change it: a Draft, or in Require Clarification (naqel's EDITABLE). */
+	can_edit: boolean
+	/** The producer may withdraw it: before any quotation or contract follows (naqel's TRANSITIONS). */
+	can_withdraw: boolean
+	/** Why it was Withdrawn (the producer's reason) or Rejected (Ozone's team's): naqel's Status Reason. */
+	status_reason: string | null
 }
 
 export interface RequestOptions {
@@ -364,10 +370,12 @@ export interface RequestForm {
 }
 
 export interface RequestInput {
-	/** The Draft being changed; none for a new request. */
+	/** The request being changed (a Draft, or one in Require Clarification); none for a new request. */
 	name?: string
-	/** Send it to Ozone's team once saved (it can't be changed then). */
+	/** Send a Draft to Ozone's team once saved (it can't be changed then). */
 	submit?: boolean
+	/** Send the clarification once a request in Require Clarification is saved: it is then Clarified. */
+	clarify?: boolean
 	facility: string
 	service_type: string
 	facility_uom: string
@@ -403,7 +411,10 @@ export interface RequestDetail {
 	status_color: string
 	service_title: string
 	facility_title: string
+	/** Why it was Withdrawn or Rejected: naqel's Status Reason. */
+	status_reason: string | null
 	can_edit: boolean
+	can_withdraw: boolean
 	can_reply: boolean
 	values: {
 		facility: string
@@ -564,14 +575,22 @@ export function submitServiceRequest(
 	return postMethod(`${API}.submit_service_request`, { name })
 }
 
-/** The producer's answer to the team's clarification, which makes the request Clarified; `files`: the
- *  URLs of files the producer uploaded for it (uploadFile). The request as it is then. */
+/** The producer's answer to the team's clarification, which makes the request Clarified; the note and `files` (the
+ *  URLs of files the producer uploaded for it, uploadFile) are optional. The request as it is then. */
 export function clarifyRequest(
 	name: string,
-	text: string,
+	text = "",
 	files: string[] = [],
 ): Promise<RequestDetail> {
 	return postMethod(`${API}.clarify_request`, { name, text, files })
+}
+
+/** The producer withdraws a request, with its reason (required by naqel). Its list after it. */
+export function withdrawServiceRequest(
+	name: string,
+	reason: string,
+): Promise<{ name: string; requests: ServiceRequest[] }> {
+	return postMethod(`${API}.withdraw_service_request`, { name, reason })
 }
 
 export function getFacilityActivity(

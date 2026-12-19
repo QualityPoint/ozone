@@ -137,6 +137,8 @@ const props = defineProps<{
 	label?: string
 	/** The send button's label (default: "Send"). */
 	sendLabel?: string
+	/** Sent with neither text nor files too: a request's clarification needs no note (CON-P004 rule 4). */
+	optional?: boolean
 }>()
 
 const { t, locale } = useI18n()
@@ -223,7 +225,9 @@ async function attach(event: Event) {
 
 async function reply() {
 	error.value =
-		text.value.trim() || files.value.length ? "" : t("auth.errors.required")
+		props.optional || text.value.trim() || files.value.length
+			? ""
+			: t("auth.errors.required")
 	if (error.value) return
 	busy.value = true
 	try {

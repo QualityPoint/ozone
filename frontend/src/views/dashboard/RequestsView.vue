@@ -2,7 +2,11 @@
 	<!-- Service requests (ozone/portal/requests.py): the producer's requests, and the form to ask for
        a service at one of its facilities. A request is a Draft the producer can change until it sends
        it; then Ozone's sales team reviews it, and may ask for clarification in its comments
-       (CommentThread) before the quotation; a request that has turned into one moves to the Quotations page. The form asks only what the producer knows: the size in the Service Setup's unit, the
+       (CommentThread) before the quotation; a request that has turned into one moves to the Quotations page. Each card
+       offers what the producer may do in its status (Mockup 03, task CON-S010): change it while a Draft or in Require
+       Clarification (its facility and service then locked, the conversation above the form), withdraw it with a reason
+       before any quotation follows; a Withdrawn or Rejected one shows its reason (naqel's Status Reason). An ending
+       that came through a quotation is on the Quotations page alone. The form asks only what the producer knows: the size in the Service Setup's unit, the
        wastes of each waste type (its defaults start it, and stay unless the service allows removing them;
        others may be added), when it starts and for how long, and the license it holds when
        the service grants one. -->
@@ -33,7 +37,7 @@
 			as="form"
 			class="mt-8 p-6"
 			novalidate
-			@submit.prevent="send(false)"
+			@submit.prevent="send('save')"
 		>
 			<h2 class="text-title font-extrabold text-site-heading">
 				{{
@@ -48,10 +52,20 @@
 					>{{ editingName }}</span
 				>
 			</h2>
+			<!-- In Require Clarification: the conversation with Ozone's team above the form, the team's question in it
+           (CON-Q090) -->
+			<template v-if="inClarification && editingName">
+				<h3 class="mt-5 flex items-center gap-2 text-caption font-bold text-site-heading">
+					<LucideMessageSquare class="size-4" aria-hidden="true" />
+					{{ t("dashboard.requests.conversation") }}
+				</h3>
+				<CommentThread :key="editingName" :load="loadEditing" />
+			</template>
 			<BaseNotice v-if="form.notice.value" :kind="form.notice.value.kind" class="mt-4">{{
 				form.notice.value.text
 			}}</BaseNotice>
 			<BaseNotice v-if="formFailed" class="mt-4">{{ formFailed }}</BaseNotice>
+			<!-- Facility and service stay as sent while the request waits for clarification (CON-P004 rule 12) -->
 			<div class="mt-5 grid gap-5 md:grid-cols-2">
 				<BaseSelect
 					v-model="draft.facility"
@@ -59,6 +73,8 @@
 					:options="options.facilities"
 					:placeholder="t('dashboard.requests.facilityPick')"
 					:error="form.errors.value.facility"
+					:disabled="inClarification"
+					:class="inClarification ? 'opacity-60' : ''"
 				/>
 				<BaseSelect
 					v-model="draft.service_type"
@@ -66,6 +82,8 @@
 					:options="options.service_types"
 					:placeholder="t('dashboard.requests.servicePick')"
 					:error="form.errors.value.service_type"
+					:disabled="inClarification"
+					:class="inClarification ? 'opacity-60' : ''"
 				/>
 
 				<template v-if="spec">
@@ -293,23 +311,32 @@
 				</div>
 			</fieldset>
 
-			<!-- Saved as a Draft, it can still change; sent, it is Ozone's team's -->
-			<p class="mt-8 text-caption text-site-muted">
+			<!-- Saved as a Draft, it can still change; sent, it is Ozone's team's. In Require Clarification: saved and
+           sent as the clarification (Clarified), or saved and left waiting for it (Mockup 03 Board 3) -->
+			<p v-if="!inClarification" class="mt-8 text-caption text-site-muted">
 				{{ t("dashboard.requests.submitHint") }}
 			</p>
-			<div class="mt-3 flex flex-wrap gap-3">
+			<div :class="['flex flex-wrap gap-3', inClarification ? 'mt-8' : 'mt-3']">
 				<BaseButton
-					:loading="form.busy.value && submitting"
+					:loading="form.busy.value && action !== 'save'"
 					:disabled="!spec || form.busy.value"
-					@click="send(true)"
-					>{{ t("dashboard.requests.submit") }}</BaseButton
+					@click="send(inClarification ? 'clarify' : 'submit')"
+					>{{
+						inClarification
+							? t("dashboard.requests.saveAndClarify")
+							: t("dashboard.requests.submit")
+					}}</BaseButton
 				>
 				<BaseButton
 					type="submit"
 					variant="outline"
-					:loading="form.busy.value && !submitting"
+					:loading="form.busy.value && action === 'save'"
 					:disabled="!spec || form.busy.value"
-					>{{ t("dashboard.requests.saveDraft") }}</BaseButton
+					>{{
+						inClarification
+							? t("dashboard.requests.saveChanges")
+							: t("dashboard.requests.saveDraft")
+					}}</BaseButton
 				>
 				<BaseButton variant="outline" @click="editing = false">{{
 					t("dashboard.cancel")
@@ -390,13 +417,91 @@
 						{{ t("dashboard.requests.clarify") }}
 					</p>
 
+					<!-- A Withdrawn or Rejected request's reason: naqel's Status Reason, whose it is told by the status -->
+					<template v-if="request.status_reason">
+						<div
+							class="mt-3 rounded-xl border-s-4 border-brand-red/70 bg-site-tint px-4 py-3 text-body text-site-text"
+						>
+							<b class="block text-label text-site-muted">{{
+								request.status === "Withdrawn"
+									? t("dashboard.requests.withdrewIt")
+									: t("dashboard.requests.rejectedByTeam")
+							}}</b>
+							<!-- Written in either language: it keeps its own direction -->
+							<p class="whitespace-pre-line" dir="auto">{{ request.status_reason }}</p>
+						</div>
+					</template>
+					<p
+						v-if="request.status === 'Withdrawn' || request.status === 'Rejected'"
+						class="mt-2 text-caption text-site-muted"
+					>
+						{{ t("dashboard.requests.final") }}
+						<button
+							type="button"
+							class="font-bold text-brand-green underline dark:text-brand-leaf"
+							@click="raiseAgain(request.facility)"
+						>
+							{{ t("dashboard.requests.raiseNew") }}</button
+						>{{ t("dashboard.requests.fullStop") }}
+					</p>
+
 					<BaseNotice v-if="rowError[request.name]" class="mt-3">{{
 						rowError[request.name]
 					}}</BaseNotice>
 
+					<!-- Withdrawing: a reason is required, on the card (Mockup 03 Board 2) -->
+					<div
+						v-if="withdrawing === request.name"
+						class="mt-4 rounded-2xl border-2 border-brand-red/30 p-5"
+					>
+						<p class="font-extrabold text-site-heading">
+							{{ t("dashboard.requests.withdrawTitle") }}
+						</p>
+						<label
+							:for="`withdraw-${request.name}`"
+							class="mb-1.5 mt-3 block text-caption font-bold text-site-heading"
+							>{{ t("dashboard.requests.withdrawLabel") }}</label
+						>
+						<textarea
+							:id="`withdraw-${request.name}`"
+							v-model="reason"
+							rows="3"
+							maxlength="4000"
+							:aria-invalid="withdrawError ? 'true' : undefined"
+							:class="[
+								'block w-full rounded-2xl border-2 bg-site-bg px-4 py-3 text-body text-site-text transition',
+								'focus:border-brand-green focus:outline-none focus:ring-4 focus:ring-brand-leaf/25 dark:focus:border-brand-leaf',
+								withdrawError ? 'border-brand-red' : 'border-site-line',
+							]"
+						/>
+						<p
+							v-if="withdrawError"
+							class="mt-1.5 text-caption font-bold text-brand-red dark:text-brand-red-300"
+						>
+							{{ withdrawError }}
+						</p>
+						<p class="mt-1.5 text-caption text-site-muted">
+							{{ t("dashboard.requests.withdrawHint") }}
+						</p>
+						<div class="mt-4 flex flex-wrap gap-3">
+							<BaseButton
+								variant="accent"
+								:loading="busyRow === request.name"
+								@click="withdraw(request.name)"
+								>{{ t("dashboard.requests.withdraw") }}</BaseButton
+							>
+							<BaseButton
+								variant="outline"
+								:disabled="busyRow === request.name"
+								@click="withdrawing = null"
+								>{{ t("dashboard.requests.keepIt") }}</BaseButton
+							>
+						</div>
+					</div>
+
 					<!-- A Draft is the producer's: change it, or send it (after a confirmation: it can't change then) -->
 					<div
-						v-if="request.status === 'Draft'"
+						v-else-if="request.status === 'Draft'"
 						class="mt-4 flex flex-wrap items-center gap-2"
 					>
 						<template v-if="confirming === request.name">
@@ -449,28 +554,61 @@
 								<LucideSend class="size-3.5 rtl:-scale-x-100" aria-hidden="true" />
 								{{ t("dashboard.requests.submit") }}
 							</button>
+							<button
+								type="button"
+								:class="[rowButton, withdrawButton]"
+								@click="startWithdraw(request.name)"
+							>
+								{{ t("dashboard.requests.withdraw") }}
+							</button>
 						</template>
 					</div>
-					<!-- Sent: its comments with Ozone's team, open while the team waits for an answer -->
+					<!-- Sent: its comments with Ozone's team, open while the team waits for an answer, where the
+               clarification is sent, a note optional (CON-P004 rule 4) -->
 					<template v-else>
-						<button
-							type="button"
-							:class="[
-								rowButton,
-								'mt-4 border-2 border-site-line text-site-heading hover:bg-site-hover',
-							]"
-							:aria-expanded="threadOpen(request)"
-							@click="threads[request.name] = !threadOpen(request)"
-						>
-							<LucideMessageSquare class="size-3.5" aria-hidden="true" />
-							{{ t("dashboard.requests.comments") }}
-						</button>
 						<CommentThread
 							v-if="threadOpen(request)"
 							:load="() => getServiceRequest(request.name)"
 							:send="(text, files) => clarify(request, text, files)"
 							:send-label="t('dashboard.requests.sendClarification')"
+							:label="t('dashboard.requests.answerOptional')"
+							optional
 						/>
+						<div class="mt-4 flex flex-wrap items-center gap-2">
+							<button
+								type="button"
+								:class="[
+									rowButton,
+									'border-2 border-site-line text-site-heading hover:bg-site-hover',
+								]"
+								:aria-expanded="threadOpen(request)"
+								@click="threads[request.name] = !threadOpen(request)"
+							>
+								<LucideMessageSquare class="size-3.5" aria-hidden="true" />
+								{{ t("dashboard.requests.comments") }}
+							</button>
+							<button
+								v-if="request.can_edit"
+								type="button"
+								:class="[
+									rowButton,
+									'border-2 border-site-line text-site-heading hover:bg-site-hover',
+								]"
+								:disabled="busyRow === request.name || editing"
+								@click="edit(request.name)"
+							>
+								<LucidePencil class="size-3.5" aria-hidden="true" />
+								{{ t("dashboard.requests.editTitle") }}
+							</button>
+							<button
+								v-if="request.can_withdraw"
+								type="button"
+								:class="[rowButton, withdrawButton]"
+								@click="startWithdraw(request.name)"
+							>
+								{{ t("dashboard.requests.withdraw") }}
+							</button>
+						</div>
 					</template>
 				</BaseCard>
 			</li>
@@ -506,6 +644,7 @@ import {
 	type RequestDetail,
 	type RequestForm,
 	type RequestOptions,
+	type RequestStatus,
 	type RequestWasteType,
 	type ServiceRequest,
 	clarifyRequest,
@@ -515,6 +654,7 @@ import {
 	getServiceRequests,
 	saveServiceRequest,
 	submitServiceRequest,
+	withdrawServiceRequest,
 } from "@/services/portal"
 import type { LocaleCode } from "@/types"
 import { durationBetween, minimumEndDate } from "@/utils/duration"
@@ -580,15 +720,57 @@ function threadOpen(request: ServiceRequest): boolean {
 	return threads[request.name] ?? request.status === "Require Clarification"
 }
 
-/** The producer's answer to the team's clarification: the request is Clarified at once (the team asks
- *  again or quotes it), and its thread stays open on the answer. */
+/** The producer's answer to the team's clarification, a note optional: the request is Clarified at once (the team
+ *  asks again or quotes it), and its thread stays open on the answer. */
 async function clarify(request: ServiceRequest, text: string, files: string[]) {
 	const detail = await clarifyRequest(request.name, text, files)
 	request.status = detail.status
 	request.status_label = detail.status_label
 	request.status_color = detail.status_color
+	request.can_edit = detail.can_edit
+	request.can_withdraw = detail.can_withdraw
 	threads[request.name] = true
 	return detail
+}
+
+// Withdrawing a request, with its reason (CON-P004 rule 5). The reason is checked here in the producer's words;
+// naqel requires it too.
+const withdrawButton =
+	"border-2 border-brand-red/35 text-brand-red hover:bg-brand-red/10 dark:text-brand-red-300"
+const withdrawing = ref<string | null>(null)
+const reason = ref("")
+const withdrawError = ref("")
+
+function startWithdraw(name: string) {
+	withdrawing.value = name
+	reason.value = ""
+	withdrawError.value = ""
+	confirming.value = null
+	delete rowError[name]
+}
+
+async function withdraw(name: string) {
+	withdrawError.value = reason.value.trim()
+		? ""
+		: t("dashboard.requests.withdrawRequired")
+	if (withdrawError.value) return
+	busyRow.value = name
+	try {
+		const result = await withdrawServiceRequest(name, reason.value.trim())
+		showList(result.requests)
+		withdrawing.value = null
+		sent.value = "dashboard.requests.withdrawn"
+	} catch (error) {
+		withdrawError.value = refusal(error, t)
+	} finally {
+		busyRow.value = null
+	}
+}
+
+/** An ended request is final: a new one is raised for its facility. */
+function raiseAgain(facility: string) {
+	open(facility)
+	window.scrollTo({ top: 0, behavior: "smooth" })
 }
 
 // Sending a Draft from the list.
@@ -631,11 +813,17 @@ function formatDate(value: string): string {
 	)
 }
 
-// The form: a new request, or a Draft being changed (editingName).
+// The form: a new request, or a request being changed (editingName): a Draft, or one in Require Clarification.
 const editing = ref(false)
 const editingName = ref<string | null>(null)
-/** Whether the form is being sent to Ozone's team (else saved as a Draft). */
-const submitting = ref(false)
+const editingStatus = ref<RequestStatus | null>(null)
+/** Changing a request the team asked to clarify: facility and service locked, the conversation above. */
+const inClarification = computed(
+	() => editingStatus.value === "Require Clarification",
+)
+const loadEditing = () => getServiceRequest(editingName.value as string)
+/** What the form does once saved: nothing more, send a Draft, or send the clarification. */
+const action = ref<"save" | "submit" | "clarify">("save")
 /** A Draft's values, applied once its facility and service have loaded the form. */
 let prefill: RequestDetail["values"] | null = null
 const spec = ref<RequestForm | null>(null)
@@ -690,6 +878,8 @@ function blank() {
 function open(facility = "") {
 	Object.assign(draft, blank(), { facility })
 	editingName.value = null
+	editingStatus.value = null
+	withdrawing.value = null
 	prefill = null
 	spec.value = null
 	formFailed.value = ""
@@ -698,7 +888,7 @@ function open(facility = "") {
 	editing.value = true
 }
 
-/** Change a Draft: the form opens on its values. */
+/** Change a Draft, or a request in Require Clarification: the form opens on its values. */
 async function edit(name: string) {
 	busyRow.value = name
 	delete rowError[name]
@@ -714,6 +904,7 @@ async function edit(name: string) {
 	const values = detail.values
 	open()
 	editingName.value = name
+	editingStatus.value = detail.status
 	prefill = values
 	Object.assign(draft, {
 		facility: values.facility,
@@ -894,7 +1085,8 @@ const form = useFormSubmit<string>({
 			Boolean(spec.value?.grants_license) && draft.license_status === "Renewal"
 		const result = await saveServiceRequest({
 			name: editingName.value ?? undefined,
-			submit: submitting.value,
+			submit: action.value === "submit",
+			clarify: action.value === "clarify",
 			facility: draft.facility,
 			service_type: draft.service_type,
 			facility_uom: draft.facility_uom,
@@ -933,14 +1125,25 @@ const form = useFormSubmit<string>({
 	},
 })
 
-async function send(submit: boolean) {
-	submitting.value = submit
+/** The success message's key for each action, a Draft's and a request's in Require Clarification. */
+const DONE = {
+	submit: "dashboard.requests.sent",
+	clarify: "dashboard.requests.clarified",
+	save: "dashboard.requests.draftSaved",
+	saveInClarification: "dashboard.requests.changesSaved",
+} as const
+
+async function send(next: "save" | "submit" | "clarify") {
+	action.value = next
+	const done =
+		next === "save" && inClarification.value
+			? DONE.saveInClarification
+			: DONE[next]
 	if (await form.submit()) {
 		editing.value = false
 		editingName.value = null
-		sent.value = submit
-			? "dashboard.requests.sent"
-			: "dashboard.requests.draftSaved"
+		editingStatus.value = null
+		sent.value = done
 	}
 }
 </script>

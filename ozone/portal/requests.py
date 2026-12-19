@@ -35,9 +35,13 @@ from naqel.utils.request_status import (
 	CLARIFIED,
 	CONTRACT,
 	DRAFT,
+	EDITABLE,
+	EXPIRED,
 	OPEN,
 	QUOTATION,
 	REQUIRE_CLARIFICATION,
+	TRANSITIONS,
+	WITHDRAWN,
 	change_status,
 )
 from naqel.utils.service_term import (
@@ -71,29 +75,35 @@ LICENSE_STATUSES = ("New Issue", "Renewal")
 # and one its contract follows to the Contracts page (portal/contracts.py)
 QUOTED = QUOTATION
 MOVED_ON = (QUOTATION, CONTRACT)
+# Each ending is listed once, where it happened (CON-Q091, task CON-S010): Expired comes only with an offer, so it
+# stays on the Quotations page, as does a request Withdrawn by rejecting its quotation (quotations.ended_with_quotation)
+NOT_ON_REQUESTS = (*MOVED_ON, EXPIRED)
 
 
 def get_service_requests(
 	producer: frappe._dict, filters: dict | None = None, include_quoted: bool = False
 ) -> list[dict]:
 	"""The producer's requests, newest first, optionally for one facility, service or status. Those that
-	have turned into a quotation or a contract are on the Quotations or Contracts page, unless `include_quoted`
-	(a facility's history)."""
+	have turned into a quotation or a contract are on the Quotations or Contracts page, and so are those that ended
+	with their quotation, unless `include_quoted` (a facility's history). Each with the client's moves its status
+	allows (naqel's EDITABLE and TRANSITIONS) and the reason it was Withdrawn or Rejected, naqel's Status Reason
+	(CON-Q089), never a comment."""
+	from ozone.portal.quotations import ended_with_quotation, request_quotations
+
 	conditions = {"name": ["in", owned_names("Service Request", producer) or [""]]}
 	if not include_quoted:
-		conditions["status"] = ["not in", MOVED_ON]
+		conditions["status"] = ["not in", NOT_ON_REQUESTS]
 	for field in ("facility", "service_type", "status"):
 		if (filters or {}).get(field):
 			conditions[field] = filters[field]
 	requests = frappe.get_all(
 		"Service Request",
 		filters=conditions,
-		fields=["name", "service_type", "facility", "status", "start_date", "creation"],
+		fields=["name", "service_type", "facility", "status", "status_reason", "start_date", "creation"],
 		order_by="creation desc",
 	)
 	services = _labels("Waste Service", [r.service_type for r in requests], "service_name")
 	facilities = _labels("Facility", [r.facility for r in requests], "facility_name")
-	from ozone.portal.quotations import request_quotations
 
 	quotations = request_quotations(producer, [r.name for r in requests])
 	for request in requests:
@@ -103,7 +113,10 @@ def get_service_requests(
 		request.facility_title = facilities.get(request.facility) or request.facility
 		request.status_label = _(request.status)
 		request.status_color = status_color("Service Request", request.status)
-	return requests
+		request.update(_moves(request.status))
+	if include_quoted:
+		return requests
+	return [request for request in requests if not ended_with_quotation(request)]
 
 
 def get_request_options(producer: frappe._dict) -> dict:
@@ -126,7 +139,9 @@ def get_request_options(producer: frappe._dict) -> dict:
 			)
 		],
 		"statuses": [
-			{"value": status, "label": _(status)} for status in statuses if status and status not in MOVED_ON
+			{"value": status, "label": _(status)}
+			for status in statuses
+			if status and status not in NOT_ON_REQUESTS
 		],
 	}
 
@@ -195,8 +210,10 @@ def get_request_form(
 
 def save_service_request(producer: frappe._dict, data: dict) -> dict:
 	"""A Draft request from the producer's party for one of its facilities: a new one, or a change to one of
-	its drafts (`name`). With `submit`, it is then sent: Open, the sales team's to review, and no longer the
-	producer's to change."""
+	its requests still edited (`name`: a Draft, or one in Require Clarification, whose facility and service naqel
+	keeps as sent; CON-P004 rule 12). With `submit`, a Draft is then sent: Open, the sales team's to review, and no
+	longer the producer's to change. With `clarify`, a request in Require Clarification is then Clarified, a note
+	optional (rule 4; task CON-S010)."""
 	values = pick(data, REQUEST_FIELDS)
 	site = own_doc("Facility", values.get("facility"), producer)
 	service = _service(values.get("service_type"))
@@ -204,7 +221,7 @@ def save_service_request(producer: frappe._dict, data: dict) -> dict:
 	for field in ("start_date", "end_date"):
 		values[field] = getdate(values.get(field)) if values.get(field) else None
 
-	request = _draft(data["name"], producer) if data.get("name") else frappe.new_doc("Service Request")
+	request = _editable(data["name"], producer) if data.get("name") else frappe.new_doc("Service Request")
 	request.update(values)
 	# The party the facility belongs to (a Customer before a Lead, as the Facility decides), which the
 	# request's own check requires; a facility of a Lead converted before its links carried over
@@ -275,24 +292,27 @@ def save_service_request(producer: frappe._dict, data: dict) -> dict:
 	if data.get("submit"):
 		# Sent by status, never submitted (naqel's request_status, CON-P004 rule 2; task CON-S003)
 		change_status(request, OPEN, client=True)
+	elif data.get("clarify"):
+		change_status(request, CLARIFIED, client=True)
 	return {"name": request.name, "requests": get_service_requests(producer)}
 
 
 def get_service_request(producer: frappe._dict, name: str) -> dict:
-	"""One of the producer's requests: what it asks for (to change it while it is a Draft) and its
-	comments with the sales team."""
+	"""One of the producer's requests: what it asks for (to change it while it is edited), the moves its status
+	allows, its Status Reason and its comments with the sales team."""
 	request = own_doc("Service Request", name, producer)
 	return {
 		"name": request.name,
 		"status": request.status,
 		"status_label": _(request.status),
 		"status_color": status_color("Service Request", request.status),
+		"status_reason": request.status_reason,
+		**_moves(request.status),
 		"service_title": _(
 			frappe.db.get_value("Waste Service", request.service_type, "service_name") or request.service_type
 		),
 		"facility_title": frappe.db.get_value("Facility", request.facility, "facility_name")
 		or request.facility,
-		"can_edit": request.status == DRAFT,
 		"can_reply": request.status == REQUIRE_CLARIFICATION,
 		"values": {
 			**{field: request.get(field) for field in REQUEST_FIELDS},
@@ -311,22 +331,36 @@ def get_service_request(producer: frappe._dict, name: str) -> dict:
 def submit_service_request(producer: frappe._dict, name: str) -> dict:
 	"""Send one of the producer's drafts to the sales team: Open, and no longer the producer's to change. Its
 	checks run again (ServiceRequest.validate); naqel's change_status decides the move (CON-P004 rule 2)."""
-	request = _draft(name, producer)
+	request = own_doc("Service Request", name, producer)
+	if request.status != DRAFT:
+		frappe.throw(_("This request has been sent; it can't be changed."))
 	change_status(request, OPEN, client=True)
 	return {"name": request.name, "requests": get_service_requests(producer)}
 
 
-def clarify_request(producer: frappe._dict, name: str, text: str, files: list[str] | None = None) -> dict:
+def clarify_request(
+	producer: frappe._dict, name: str, text: str | None = None, files: list[str] | None = None
+) -> dict:
 	"""The producer's answer to the clarification the sales team asked: its text and the files it uploaded
-	for it, in the request's comments (the Desk shows them in its timeline). Sending it makes the request
-	Clarified, for the team to ask again or quote it (naqel's change_status, CON-P004 rule 4). The request as
-	get_service_request reads it."""
+	for it, in the request's comments (the Desk shows them in its timeline), both optional (CON-P004 rule 4; task
+	CON-S010). Sending it makes the request Clarified, for the team to ask again or quote it (naqel's change_status).
+	The request as get_service_request reads it."""
 	request = own_doc("Service Request", name, producer)
 	if request.status != REQUIRE_CLARIFICATION:
 		frappe.throw(_("You can write here while the request requires clarification."))
-	comments.post(request, text, files)
+	if cstr(text).strip() or files:
+		comments.post(request, text, files)
 	change_status(request, CLARIFIED, client=True)
 	return get_service_request(producer, name)
+
+
+def withdraw_service_request(producer: frappe._dict, name: str, reason: str | None = None) -> dict:
+	"""The producer withdraws one of its requests, with its reason, which Ozone's team reads: naqel's change_status
+	requires it, keeps it as the request's Status Reason and a comment under the producer, and refuses once a
+	quotation or a contract follows (CON-P004 rules 5, 8; CON-Q089; task CON-S010). The producer's list after it."""
+	request = own_doc("Service Request", name, producer)
+	change_status(request, WITHDRAWN, reason, client=True)
+	return {"name": request.name, "requests": get_service_requests(producer)}
 
 
 def get_facility_activity(producer: frappe._dict, facility: str) -> dict:
@@ -405,11 +439,19 @@ def get_facility_activity(producer: frappe._dict, facility: str) -> dict:
 	}
 
 
-def _draft(name: str, producer: frappe._dict):
+def _editable(name: str, producer: frappe._dict):
+	"""One of the producer's requests it may still change: a Draft, or one in Require Clarification (naqel's
+	EDITABLE, CON-P004 rule 12)."""
 	request = own_doc("Service Request", name, producer)
-	if request.status != DRAFT:
+	if request.status not in EDITABLE:
 		frappe.throw(_("This request has been sent; it can't be changed."))
 	return request
+
+
+def _moves(status: str) -> dict:
+	"""What the producer may do to a request in this status: change it (naqel's EDITABLE) and withdraw it (naqel's
+	TRANSITIONS: never once a quotation or a contract follows; CON-P004 rules 5, 8, 12)."""
+	return {"can_edit": status in EDITABLE, "can_withdraw": status in TRANSITIONS[WITHDRAWN]}
 
 
 def _service_setup(service_type: str, site) -> str:

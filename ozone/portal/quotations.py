@@ -45,6 +45,17 @@ def awaits_answer(quotation) -> bool:
 	return quotation.status in AWAITING_CLIENT and not ServiceQuotation.is_past_valid_till(quotation)
 
 
+def ended_with_quotation(request) -> bool:
+	"""A request (as get_service_requests lists it, with its quotations newest first) that ended with its quotation:
+	Withdrawn after the producer rejected it, or Expired, its last quotation Rejected or Expired. It is listed on the
+	Quotations page alone, where it ended (CON-Q037, CON-Q091)."""
+	return (
+		request.status in ENDED_REQUESTS
+		and bool(request.quotations)
+		and request.quotations[0]["status"] in ENDED
+	)
+
+
 def request_quotations(producer: frappe._dict, requests: list[str]) -> dict[str, list[dict]]:
 	"""The quotations the producer answers, by request: {request: [{name, status, status_label, grand_total,
 	currency, valid_till, can_decide, reason}]}, newest first; `reason` is a Rejected one's, naqel's Rejection Reason
@@ -108,8 +119,7 @@ def get_quotations(producer: frappe._dict) -> list[dict]:
 	return [
 		request
 		for request in requests
-		if request.name not in submitted
-		and (request.status == QUOTED or (request.quotations and request.quotations[0]["status"] in ENDED))
+		if request.name not in submitted and (request.status == QUOTED or ended_with_quotation(request))
 	]
 
 
