@@ -29,10 +29,11 @@ from naqel.utils.service_term import (
 )
 
 from ozone.portal import comments, own_doc, status_color
+from ozone.portal.contracts import issued_contracts
 from ozone.producer import owned_names
 
 # Final quotations: their request ended with them (Withdrawn or Expired) and stays on the Quotations page, where the
-# producer answered it (CON-P005 rules 8, 10; CON-Q037; task CON-S008)
+# producer answered it (CON-P005 rules 8, 10; CON-Q037; task CON-S008), and on the Requests page (CON-Q127)
 ENDED = ("Rejected", "Expired")
 ENDED_REQUESTS = (WITHDRAWN, EXPIRED)
 
@@ -47,8 +48,8 @@ def awaits_answer(quotation) -> bool:
 
 def ended_with_quotation(request) -> bool:
 	"""A request (as get_service_requests lists it, with its quotations newest first) that ended with its quotation:
-	Withdrawn after the producer rejected it, or Expired, its last quotation Rejected or Expired. It is listed on the
-	Quotations page alone, where it ended (CON-Q037, CON-Q091)."""
+	Withdrawn after the producer rejected it, or Expired, its last quotation Rejected or Expired. It is read only on
+	the Requests page and opens its quotation, as one a quotation or contract followed (CON-Q127, task CON-S032)."""
 	return (
 		request.status in ENDED_REQUESTS
 		and bool(request.quotations)
@@ -57,32 +58,40 @@ def ended_with_quotation(request) -> bool:
 
 
 def request_quotations(producer: frappe._dict, requests: list[str]) -> dict[str, list[dict]]:
-	"""The quotations the producer answers, by request: {request: [{name, status, status_label, grand_total,
-	currency, valid_till, can_decide, reason}]}, newest first; `reason` is a Rejected one's, naqel's Rejection Reason
-	(task CON-S012). Not the submitted ones: those are on the Contracts page (portal/contracts.py)."""
+	"""The quotations the team has sent the producer, by request: {request: [{name, status, status_label, grand_total,
+	currency, valid_till, can_decide, reason, read_only, contract, contract_date, preparing}]}, newest first; `reason`
+	is a Rejected one's, naqel's Rejection Reason (task CON-S012). A submitted one stays, read only (CON-P021 rule 3,
+	task CON-S032): `contract` is the contract it became, else `preparing` while Ozone's team makes it (CON-Q131)."""
 	if not requests:
 		return {}
-	out: dict[str, list[dict]] = {}
-	for row in frappe.get_all(
+	rows = frappe.get_all(
 		"Service Quotation",
 		filters={
 			"name": ["in", owned_names("Service Quotation", producer) or [""]],
 			"service_request": ["in", requests],
 			"status": ["in", CLIENT_STATUSES],
-			"docstatus": 0,
+			"docstatus": ["<", 2],
 		},
 		fields=[
 			"name",
+			"docstatus",
 			"service_request",
 			"status",
 			"rounded_total",
 			"grand_total",
 			"currency",
 			"valid_till",
+			"transaction_date",
 			"rejection_reason",
 		],
 		order_by="creation desc",
-	):
+	)
+	contracts = issued_contracts(
+		"Service Quotation", [row.name for row in rows if row.docstatus == 1] or [""]
+	)
+	out: dict[str, list[dict]] = {}
+	for row in rows:
+		contract = contracts.get(row.name)
 		out.setdefault(row.service_request, []).append(
 			{
 				"name": row.name,
@@ -92,8 +101,13 @@ def request_quotations(producer: frappe._dict, requests: list[str]) -> dict[str,
 				"grand_total": flt(row.rounded_total) or flt(row.grand_total),
 				"currency": row.currency,
 				"valid_till": row.valid_till,
-				"can_decide": awaits_answer(row),
+				"transaction_date": row.transaction_date,
+				"can_decide": row.docstatus == 0 and awaits_answer(row),
 				"reason": (row.rejection_reason or None) if row.status == "Rejected" else None,
+				"read_only": row.docstatus == 1,
+				"contract": contract.name if contract else None,
+				"contract_date": contract.contract_date if contract else None,
+				"preparing": row.docstatus == 1 and not contract,
 			}
 		)
 	return out
@@ -101,32 +115,32 @@ def request_quotations(producer: frappe._dict, requests: list[str]) -> dict[str,
 
 def get_quotations(producer: frappe._dict) -> list[dict]:
 	"""The producer's requests that have turned into a quotation, newest first: each with the quotations the
-	team has sent for it (none yet while the team prepares it). A request that ended with its quotation (Withdrawn
-	after a rejection, or Expired) stays listed, its last quotation Rejected or Expired (CON-Q037). A request whose
-	quotation has been submitted has moved on to the Contracts page."""
+	team has sent for it (none yet while the team prepares it). Whatever became of it, a quotation stays (CON-P021
+	rules 1, 3; task CON-S032): one its contract follows, read only, as one that ended with its request (Withdrawn after
+	a rejection, or Expired; CON-Q037)."""
 	from ozone.portal.requests import QUOTED, get_service_requests
 
-	submitted = set(
-		frappe.get_all(
-			"Service Quotation",
-			filters={"name": ["in", owned_names("Service Quotation", producer) or [""]], "docstatus": 1},
-			pluck="service_request",
-		)
-	)
-	requests = get_service_requests(
-		producer, {"status": ["in", (QUOTED, *ENDED_REQUESTS)]}, include_quoted=True
-	)
 	return [
 		request
-		for request in requests
-		if request.name not in submitted and (request.status == QUOTED or ended_with_quotation(request))
+		for request in get_service_requests(producer)
+		if request.status == QUOTED or request.quotations
 	]
 
 
 def get_quotation(producer: frappe._dict, name: str) -> dict:
 	quotation = _visible(name, producer)
 	ends = has_end_date(quotation.service_term)
+	# Submitted: read only, with the contract it became, or being prepared (CON-P021 rule 3, task CON-S032)
+	contract = (
+		issued_contracts("Service Quotation", [quotation.name]).get(quotation.name)
+		if quotation.docstatus == 1
+		else None
+	)
 	return {
+		"read_only": quotation.docstatus == 1,
+		"contract": contract.name if contract else None,
+		"contract_date": contract.contract_date if contract else None,
+		"preparing": quotation.docstatus == 1 and not contract,
 		"name": quotation.name,
 		"status": quotation.status,
 		"status_label": _(quotation.status),

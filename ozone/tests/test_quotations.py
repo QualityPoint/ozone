@@ -13,11 +13,13 @@ from frappe.tests import UnitTestCase
 from frappe.utils import add_days, nowdate
 from naqel.naqel_contracting.doctype.service_quotation import service_quotation
 from naqel.naqel_contracting.doctype.service_quotation.service_quotation import ServiceQuotation
+from naqel.tests.contracts import contract
 from naqel.tests.crm import quotation, request
 
 from ozone.portal.comments import _plain_text
 from ozone.portal.overview import get_overview
 from ozone.portal.quotations import decide_quotation, get_quotation, get_quotations
+from ozone.portal.requests import get_service_requests
 from ozone.tests.utils import DESK_USER, PORTAL_USER, PortalTestCase
 
 AWAITING = ("Open", "Revised")
@@ -207,6 +209,53 @@ class TestQuotationAnswers(PortalTestCase):
 		self.assertTrue(listed[quoted].quotations[0]["can_decide"])
 		# Withdrawn before any quotation: it never was one
 		self.assertNotIn(withdrawn_early, listed)
+
+	def test_a_submitted_quotation_stays_read_only(self):
+		# CON-P021 criterion 3 (CON-Q131; task CON-S032): with its contract, or while the team prepares it
+		contracted_request, preparing_request = request(status="Contract"), request(status="Quotation")
+		contracted = quotation(contracted_request, status="Contract", docstatus=1)
+		accepted = quotation(preparing_request, status="Accepted", docstatus=1)
+		issued = contract(
+			docstatus=1,
+			status="Active",
+			document_type="Service Quotation",
+			document_name=contracted,
+			contract_date=nowdate(),
+		)
+		self.as_portal_user()
+
+		listed = {row.name: row for row in get_quotations(self.producer)}
+		(row,) = listed[contracted_request].quotations
+		self.assertEqual((row["name"], row["status"], row["contract"]), (contracted, "Contract", issued))
+		self.assertTrue(row["read_only"])
+		self.assertFalse(row["can_decide"] or row["preparing"])
+		(row,) = listed[preparing_request].quotations
+		self.assertEqual((row["name"], row["status"], row["contract"]), (accepted, "Accepted", None))
+		self.assertTrue(row["read_only"] and row["preparing"])
+
+		opened = get_quotation(self.producer, contracted)
+		self.assertEqual((opened["contract"], str(opened["contract_date"])), (issued, nowdate()))
+		self.assertTrue(opened["read_only"])
+		self.assertFalse(opened["can_decide"])
+		self.assertTrue(get_quotation(self.producer, accepted)["preparing"])
+
+	def test_the_counts_are_what_each_page_lists(self):
+		# CON-P021 criterion 9: each count is its page's list, a submitted quotation and an ended one included
+		self.as_portal_user()
+		before = get_overview(self.producer)["counts"]
+		frappe.set_user("Administrator")
+		self.quotation("Open")
+		quotation(request(status="Contract"), status="Contract", docstatus=1)
+		self.quotation("Expired", valid_till=add_days(nowdate(), -2), request_status="Expired")
+		request(status="Withdrawn")
+		self.as_portal_user()
+		counts = get_overview(self.producer)["counts"]
+		self.assertEqual(
+			counts["quotations"], sum(len(row.quotations) for row in get_quotations(self.producer))
+		)
+		self.assertEqual(counts["service_requests"], len(get_service_requests(self.producer)))
+		self.assertEqual(counts["quotations"] - before["quotations"], 3)
+		self.assertEqual(counts["service_requests"] - before["service_requests"], 4)
 
 	def test_the_client_is_alerted_when_a_quotation_comes_back_revised(self):
 		name, _request = self.quotation("Revision Requested")

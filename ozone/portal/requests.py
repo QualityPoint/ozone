@@ -50,6 +50,7 @@ from naqel.utils.service_term import (
 )
 
 from ozone.portal import comments, own_doc, pick, status_color
+from ozone.portal.contracts import issued_contracts
 from ozone.portal.facilities import (
 	_document_types,
 	document,
@@ -71,28 +72,21 @@ DURATION_UOMS = ("Day", "Month", "Year")
 LICENSE_STATUSES = ("New Issue", "Renewal")
 
 
-# A request that has turned into a quotation moves to the Quotations page (portal/quotations.py: get_quotations),
-# and one its contract follows to the Contracts page (portal/contracts.py)
+# A request that has turned into a quotation is on the Quotations page too (portal/quotations.py: get_quotations)
 QUOTED = QUOTATION
+# Moved on: a quotation or a contract follows it, so the producer only reads it, and opens what it became
 MOVED_ON = (QUOTATION, CONTRACT)
-# Each ending is listed once, where it happened (CON-Q091, task CON-S010): Expired comes only with an offer, so it
-# stays on the Quotations page, as does a request Withdrawn by rejecting its quotation (quotations.ended_with_quotation)
-NOT_ON_REQUESTS = (*MOVED_ON, EXPIRED)
 
 
-def get_service_requests(
-	producer: frappe._dict, filters: dict | None = None, include_quoted: bool = False
-) -> list[dict]:
-	"""The producer's requests, newest first, optionally for one facility, service or status. Those that
-	have turned into a quotation or a contract are on the Quotations or Contracts page, and so are those that ended
-	with their quotation, unless `include_quoted` (a facility's history). Each with the client's moves its status
-	allows (naqel's EDITABLE and TRANSITIONS) and the reason it was Withdrawn or Rejected, naqel's Status Reason
-	(CON-Q089), never a comment."""
-	from ozone.portal.quotations import ended_with_quotation, request_quotations
+def get_service_requests(producer: frappe._dict, filters: dict | None = None) -> list[dict]:
+	"""The producer's requests, newest first, optionally for one facility, service or status: every one, whatever became
+	of it (CON-P021 rule 1, task CON-S032; it replaces CON-Q091's "each ending listed once"). Each with the client's
+	moves its status allows (naqel's EDITABLE and TRANSITIONS), the reason it was Withdrawn or Rejected, naqel's Status
+	Reason (CON-Q089), never a comment; and, once it moved on or ended through its quotation, `read_only` and
+	`became`, the quotation or contract it opens (rule 2)."""
+	from ozone.portal.quotations import request_quotations
 
 	conditions = {"name": ["in", owned_names("Service Request", producer) or [""]]}
-	if not include_quoted:
-		conditions["status"] = ["not in", NOT_ON_REQUESTS]
 	for field in ("facility", "service_type", "status"):
 		if (filters or {}).get(field):
 			conditions[field] = filters[field]
@@ -106,6 +100,10 @@ def get_service_requests(
 	facilities = _labels("Facility", [r.facility for r in requests], "facility_name")
 
 	quotations = request_quotations(producer, [r.name for r in requests])
+	# The contracts that follow a request straight away (its Service allows it), with no quotation
+	contracted = issued_contracts(
+		"Service Request", [r.name for r in requests if r.status == CONTRACT] or [""]
+	)
 	for request in requests:
 		# The quotations Ozone's team has sent for it
 		request.quotations = quotations.get(request.name, [])
@@ -114,9 +112,8 @@ def get_service_requests(
 		request.status_label = _(request.status)
 		request.status_color = status_color("Service Request", request.status)
 		request.update(_moves(request.status))
-	if include_quoted:
-		return requests
-	return [request for request in requests if not ended_with_quotation(request)]
+		request.update(_became(request, contracted.get(request.name)))
+	return requests
 
 
 def get_request_options(producer: frappe._dict) -> dict:
@@ -140,8 +137,9 @@ def get_request_options(producer: frappe._dict) -> dict:
 		],
 		"statuses": [
 			{"value": status, "label": _(status)}
+			# Every status a request can have, those that moved on too (CON-P021 rule 4)
 			for status in statuses
-			if status and status not in NOT_ON_REQUESTS
+			if status
 		],
 	}
 
@@ -299,9 +297,16 @@ def save_service_request(producer: frappe._dict, data: dict) -> dict:
 
 def get_service_request(producer: frappe._dict, name: str) -> dict:
 	"""One of the producer's requests: what it asks for (to change it while it is edited), the moves its status
-	allows, its Status Reason and its comments with the sales team."""
+	allows, its Status Reason and its comments with the sales team; and, once it moved on, what it became (_became)."""
+	from ozone.portal.quotations import request_quotations
+
 	request = own_doc("Service Request", name, producer)
+	moved = frappe._dict(
+		status=request.status, quotations=request_quotations(producer, [request.name]).get(request.name, [])
+	)
+	direct = issued_contracts("Service Request", [request.name]).get(request.name)
 	return {
+		**_became(moved, direct),
 		"name": request.name,
 		"status": request.status,
 		"status_label": _(request.status),
@@ -320,6 +325,24 @@ def get_service_request(producer: frappe._dict, name: str) -> dict:
 			# Each waste type's wastes, as chosen (defaults included)
 			"waste_types": [
 				{"waste_type": row.waste_type, "wastes": parse_waste_items(row.waste_item)}
+				for row in request.waste_types
+			],
+		},
+		# What a moved-on request shows opened, read only, in the producer's language (Mockup 14 Board 3; task CON-S032)
+		"summary": {
+			"start_date": request.start_date,
+			"end_date": request.end_date if has_end_date(request.service_term) else None,
+			"measurement": [{"uom": _(row.uom), "value": flt(row.uom_value)} for row in request.facility_uoms]
+			or (
+				[{"uom": _(request.facility_uom), "value": flt(request.facility_measurement)}]
+				if request.facility_uom
+				else []
+			),
+			"wastes": [
+				{
+					"waste_type": _(row.waste_type),
+					"wastes": [_(waste) for waste in parse_waste_items(row.waste_item)],
+				}
 				for row in request.waste_types
 			],
 		},
@@ -367,7 +390,7 @@ def get_facility_activity(producer: frappe._dict, facility: str) -> dict:
 	"""What a facility has led to: its requests, the quotations made for it, the contracts that
 	followed, and its operation orders. Only the producer's own records."""
 	own_doc("Facility", facility, producer)
-	requests = get_service_requests(producer, {"facility": facility}, include_quoted=True)
+	requests = get_service_requests(producer, {"facility": facility})
 	quotation = frappe.qb.DocType("Service Quotation")
 	quotations = (
 		frappe.qb.from_(quotation)
@@ -452,6 +475,38 @@ def _moves(status: str) -> dict:
 	"""What the producer may do to a request in this status: change it (naqel's EDITABLE) and withdraw it (naqel's
 	TRANSITIONS: never once a quotation or a contract follows; CON-P004 rules 5, 8, 12)."""
 	return {"can_edit": status in EDITABLE, "can_withdraw": status in TRANSITIONS[WITHDRAWN]}
+
+
+def _became(request: frappe._dict, direct_contract=None) -> dict:
+	"""A request a quotation or contract followed, or that ended through its quotation, is read only on the portal and
+	opens what it became (CON-P021 rule 2, task CON-S032): `became` is {doctype, name, date}, its contract when one is
+	issued (straight from the request, or from its quotation), else its newest quotation; None while Ozone's team
+	prepares the quotation. `request.quotations` is request_quotations', newest first."""
+	from ozone.portal.quotations import ended_with_quotation
+
+	read_only = request.status in MOVED_ON or ended_with_quotation(request)
+	became = None
+	if read_only:
+		quotation = request.quotations[0] if request.quotations else None
+		if direct_contract:
+			became = {
+				"doctype": "Service Contract",
+				"name": direct_contract.name,
+				"date": direct_contract.contract_date,
+			}
+		elif quotation and quotation["contract"]:
+			became = {
+				"doctype": "Service Contract",
+				"name": quotation["contract"],
+				"date": quotation["contract_date"],
+			}
+		elif quotation:
+			became = {
+				"doctype": "Service Quotation",
+				"name": quotation["name"],
+				"date": quotation["transaction_date"],
+			}
+	return {"read_only": read_only, "became": became}
 
 
 def _service_setup(service_type: str, site) -> str:

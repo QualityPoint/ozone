@@ -563,6 +563,40 @@
 							</button>
 						</template>
 					</div>
+					<!-- Moved on, or ended through its quotation: read only, opening what it became; Details opens it
+               (Mockup 14 Boards 1, 3; CON-P021 rule 2, CON-Q136) -->
+					<template v-else-if="request.read_only">
+						<MovedOnRequest v-if="threads[request.name]" :name="request.name" />
+						<div class="mt-4 flex flex-wrap items-center gap-2">
+							<span class="inline-flex items-center gap-1 text-label font-bold text-site-muted">
+								<LucideLock class="size-3.5" aria-hidden="true" />
+								{{ t("dashboard.requests.moved.readOnly") }}
+							</span>
+							<RouterLink
+								v-if="request.became"
+								:to="becameLink(request.became, locale as LocaleCode)"
+								:class="[
+									rowButton,
+									'border-2 border-site-line text-site-heading hover:bg-site-hover',
+								]"
+							>
+								{{ t(becameLabel(request.became)) }}
+								<span dir="ltr">{{ request.became.name }}</span>
+								<LucideArrowRight class="size-3.5 rtl:-scale-x-100" aria-hidden="true" />
+							</RouterLink>
+							<button
+								type="button"
+								:class="[
+									rowButton,
+									'border-2 border-site-line text-site-heading hover:bg-site-hover',
+								]"
+								:aria-expanded="Boolean(threads[request.name])"
+								@click="threads[request.name] = !threads[request.name]"
+							>
+								{{ t("dashboard.requests.moved.details") }}
+							</button>
+						</div>
+					</template>
 					<!-- Sent: its comments with Ozone's team, open while the team waits for an answer, where the
                clarification is sent, a note optional (CON-P004 rule 4) -->
 					<template v-else>
@@ -620,6 +654,7 @@
 import { computed, nextTick, onMounted, reactive, ref, watch } from "vue"
 import { useI18n } from "vue-i18n"
 import { useRoute } from "vue-router"
+import LucideArrowRight from "~icons/lucide/arrow-right"
 import LucideClipboardList from "~icons/lucide/clipboard-list"
 import LucideFileCheck from "~icons/lucide/file-check"
 import LucideLock from "~icons/lucide/lock"
@@ -637,6 +672,7 @@ import BaseSelect from "@/components/base/BaseSelect.vue"
 import CommentThread from "@/components/dashboard/CommentThread.vue"
 import DashboardHeading from "@/components/dashboard/DashboardHeading.vue"
 import FileField from "@/components/dashboard/FileField.vue"
+import MovedOnRequest from "@/components/dashboard/MovedOnRequest.vue"
 import { refusal, useFormSubmit } from "@/composables/useFormSubmit"
 import { dashboardPath, localePath } from "@/config/site"
 import {
@@ -657,6 +693,7 @@ import {
 	withdrawServiceRequest,
 } from "@/services/portal"
 import type { LocaleCode } from "@/types"
+import { becameLabel, becameLink } from "@/utils/became"
 import { durationBetween, minimumEndDate } from "@/utils/duration"
 import { statusBadge } from "@/utils/status"
 

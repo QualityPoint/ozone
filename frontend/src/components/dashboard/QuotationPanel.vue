@@ -94,6 +94,24 @@
           <q class="ms-2 whitespace-pre-line">{{ quotation.reason }}</q>
         </span>
       </BaseNotice>
+      <!-- Submitted, its contract issued: read only, opening it (Mockup 14 Board 4; CON-P021 rule 3, task CON-S032) -->
+      <BaseNotice v-if="quotation.contract" kind="success" class="mt-4">
+        <span class="flex flex-wrap items-center justify-between gap-3">
+          <span>
+            {{ t("dashboard.quotations.submitted.becameContract") }} <b dir="ltr">{{ quotation.contract }}</b>{{ " " }}<template
+              v-if="quotation.contract_date"
+              >{{ t("dashboard.requests.moved.on") }} {{ date(quotation.contract_date) }}</template
+            >{{ t("dashboard.quotations.notices.fullStop") }}
+          </span>
+          <RouterLink
+            :to="becameLink({ doctype: 'Service Contract', name: quotation.contract, date: quotation.contract_date }, locale as LocaleCode)"
+            class="inline-flex items-center gap-1.5 rounded-full bg-brand-green px-4 py-1.5 text-label font-bold text-white hover:bg-brand-green-700"
+          >
+            {{ t("dashboard.requests.moved.openContract") }}
+            <LucideArrowRight class="size-3.5 rtl:-scale-x-100" aria-hidden="true" />
+          </RouterLink>
+        </span>
+      </BaseNotice>
 
       <!-- The producer's answer (Board 2): chosen first; asking for a revision and rejecting each open their own box,
            whose message naqel requires (its refusal shows under the box) -->
@@ -170,6 +188,7 @@
 <script lang="ts" setup>
 import { computed, onMounted, ref, useId } from "vue"
 import { useI18n } from "vue-i18n"
+import LucideArrowRight from "~icons/lucide/arrow-right"
 import LucideCheck from "~icons/lucide/check"
 import LucideChevronDown from "~icons/lucide/chevron-down"
 import LucideContainer from "~icons/lucide/container"
@@ -194,6 +213,7 @@ import {
 	getQuotationThread,
 } from "@/services/portal"
 import type { LocaleCode } from "@/types"
+import { becameLink } from "@/utils/became"
 import {
 	type PluralForms,
 	counted,

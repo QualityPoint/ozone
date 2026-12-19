@@ -55,6 +55,7 @@ declare module 'vue' {
     LandingStreams: typeof import('./src/components/landing/LandingStreams.vue')['default']
     LandingWhyUs: typeof import('./src/components/landing/LandingWhyUs.vue')['default']
     LanguageSwitcher: typeof import('./src/components/layout/LanguageSwitcher.vue')['default']
+    MovedOnRequest: typeof import('./src/components/dashboard/MovedOnRequest.vue')['default']
     NaqelBar: typeof import('./src/components/naqel/brand/NaqelBar.vue')['default']
     NaqelButton: typeof import('./src/components/naqel/base/NaqelButton.vue')['default']
     NaqelCalculator: typeof import('./src/components/naqel/NaqelCalculator.vue')['default']

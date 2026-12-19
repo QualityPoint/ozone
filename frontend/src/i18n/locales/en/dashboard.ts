@@ -297,6 +297,12 @@ export default {
 		preparing: "Ozone's team is preparing your quotation.",
 		/** Under a request that ended with its quotation; its status follows, in brackets. */
 		keptAfterEnd: "Kept here after the request ended",
+		/** A submitted quotation: read only, opening its contract (CON-P021 rule 3, CON-Q131; Mockup 14 Board 4). */
+		submitted: {
+			becameContract: "This quotation became contract",
+			preparingContract:
+				"You accepted it: Ozone's team is preparing your contract.",
+		},
 		/** By status without its spaces (utils/quotation: statusKey). */
 		status: {
 			Open: "Awaiting your answer",
@@ -485,6 +491,21 @@ export default {
 		raiseNew: "raise a new request",
 		fullStop: ".",
 		comments: "Comments",
+		/** A request that moved on: read only, opening what it became (CON-P021 rule 2, Mockup 14 Boards 1-3). */
+		moved: {
+			readOnly: "Read only",
+			details: "Details",
+			openQuotation: "Open quotation",
+			openContract: "Open contract",
+			becameQuotation: "This request became quotation",
+			becameContract: "This request became contract",
+			on: "on",
+			followQuotation: "It can no longer change: follow it in the quotation.",
+			followContract: "It can no longer change: follow it in the contract.",
+			preparing:
+				"Ozone's team is preparing its quotation: it can no longer change.",
+			period: "Period",
+		},
 		loading: "Loading…",
 		noComments: "No comments yet.",
 		team: "Ozone's team",

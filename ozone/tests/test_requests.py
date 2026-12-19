@@ -1,9 +1,9 @@
 """The producer's requests on the portal worked by naqel's statuses (tasks CON-S003, CON-S010; CON-P004 rules 2, 4, 5,
 8, 12, 16; CON-T001): Send makes a Draft Open, never submitted; a Draft and a request in Require Clarification are
 changed, the latter keeping its facility and service; the producer's answer makes it Clarified, a note optional; the
-producer withdraws a request with a reason, never once a quotation or contract follows; the Requests page lists the
-request's own endings with naqel's Status Reason, and leaves those that came through a quotation to the Quotations
-page; the producer is alerted when asked to clarify. The requests are naqel's bare rows, so their value work is
+producer withdraws a request with a reason, never once a quotation or contract follows; the Requests page lists every
+request with naqel's Status Reason, one that moved on read only and opening what it became (CON-P021, task CON-S032);
+the producer is alerted when asked to clarify. The requests are naqel's bare rows, so their value work is
 patched, as naqel's own request tests do."""
 
 from unittest.mock import patch
@@ -11,6 +11,7 @@ from unittest.mock import patch
 import frappe
 from frappe.utils import nowdate
 from naqel.naqel_contracting.doctype.service_request.service_request import ServiceRequest
+from naqel.tests.contracts import contract
 from naqel.tests.crm import CUSTOMER, FACILITY, QUOTED_SERVICE, SERVICE_SETUP, quotation, request
 from naqel.utils.request_status import REJECTED, REQUIRE_CLARIFICATION, change_status
 
@@ -221,32 +222,88 @@ class TestWithdraw(PortalTestCase):
 		)
 
 
-class TestRequestEndings(PortalTestCase):
-	def test_each_ending_listed_once_where_it_happened(self):
-		# CON-P004 criterion 8 read with CON-Q091
-		withdrawn, rejected, open_ = request(status="Open"), request(status="Open"), request(status="Open")
-		through_quotation, expired = request(status="Withdrawn"), request(status="Expired")
-		quotation(through_quotation, status="Rejected", docstatus=0, rejection_reason="Too costly.")
-		quotation(expired, status="Expired", docstatus=0)
+class TestRequestsStay(PortalTestCase):
+	"""Every request stays on the Requests page, whatever became of it, and one that moved on is read only and opens
+	what it became (CON-P021 rules 1, 2, 4; task CON-S032, replacing CON-Q091's "each ending listed once")."""
+
+	def setUp(self):
+		super().setUp()
+		self.open_ = request(status="Open")
+		self.withdrawn, self.rejected = request(status="Open"), request(status="Open")
+		self.through_quotation, self.expired = request(status="Withdrawn"), request(status="Expired")
+		self.rejected_quotation = quotation(
+			self.through_quotation, status="Rejected", docstatus=0, rejection_reason="Too costly."
+		)
+		self.expired_quotation = quotation(self.expired, status="Expired", docstatus=0)
+		self.quoted = request(status="Quotation")
+		self.open_quotation = quotation(self.quoted, status="Open", docstatus=0)
+		self.preparing = request(status="Quotation")  # the team prepares its quotation: none sent yet
+		self.contracted = request(status="Contract")
+		accepted = quotation(self.contracted, status="Contract", docstatus=1)
+		self.contract = contract(
+			docstatus=1,
+			status="Active",
+			document_type="Service Quotation",
+			document_name=accepted,
+			contract_date=nowdate(),
+		)
 		frappe.set_user(DESK_USER)
-		change_status(frappe.get_doc("Service Request", rejected), REJECTED, "Outside the areas we serve.")
+		change_status(
+			frappe.get_doc("Service Request", self.rejected), REJECTED, "Outside the areas we serve."
+		)
 		self.as_portal_user()
-		withdraw_service_request(self.producer, withdrawn, "No longer needed.")
+		withdraw_service_request(self.producer, self.withdrawn, "No longer needed.")
 
+	def test_every_request_stays_in_its_status(self):
+		# CON-P021 criterion 1; CON-P004 criterion 8's reasons stay
 		listed = {row.name: row for row in get_service_requests(self.producer)}
-		self.assertEqual(listed[withdrawn].status_reason, "No longer needed.")
-		self.assertEqual(listed[rejected].status_reason, "Outside the areas we serve.")
-		self.assertIsNone(listed[open_].status_reason)
-		self.assertTrue(listed[open_].can_withdraw)
-		# Ended through its quotation: on the Quotations page alone
-		self.assertNotIn(through_quotation, listed)
-		self.assertNotIn(expired, listed)
-		# A facility's history keeps every request
-		history = {row.name for row in get_service_requests(self.producer, include_quoted=True)}
-		self.assertTrue({through_quotation, expired} <= history)
+		expected = {
+			self.open_: "Open",
+			self.withdrawn: "Withdrawn",
+			self.rejected: "Rejected",
+			self.through_quotation: "Withdrawn",
+			self.expired: "Expired",
+			self.quoted: "Quotation",
+			self.preparing: "Quotation",
+			self.contracted: "Contract",
+		}
+		self.assertEqual({name: listed[name].status for name in expected}, expected)
+		self.assertEqual(listed[self.withdrawn].status_reason, "No longer needed.")
+		self.assertEqual(listed[self.rejected].status_reason, "Outside the areas we serve.")
+		self.assertIsNone(listed[self.open_].status_reason)
 
+	def test_a_moved_on_request_is_read_only_and_opens_what_it_became(self):
+		# CON-P021 criterion 2
+		listed = {row.name: row for row in get_service_requests(self.producer)}
+		became = {
+			self.quoted: ("Service Quotation", self.open_quotation),
+			self.contracted: ("Service Contract", self.contract),
+			self.through_quotation: ("Service Quotation", self.rejected_quotation),
+			self.expired: ("Service Quotation", self.expired_quotation),
+		}
+		for name, (doctype, target) in became.items():
+			for row in (listed[name], get_service_request(self.producer, name)):
+				with self.subTest(request=name):
+					self.assertTrue(row["read_only"])
+					self.assertEqual((row["became"]["doctype"], row["became"]["name"]), (doctype, target))
+					self.assertFalse(row["can_edit"] or row["can_withdraw"])
+		self.assertEqual(str(listed[self.contracted].became["date"]), nowdate())
+		# While the team prepares its quotation: read only, nothing yet to open
+		self.assertTrue(listed[self.preparing].read_only)
+		self.assertIsNone(listed[self.preparing].became)
+		# Not moved on: the client's own moves, nothing to open
+		for name in (self.open_, self.withdrawn, self.rejected):
+			self.assertFalse(listed[name].read_only, name)
+			self.assertIsNone(listed[name].became, name)
+		self.assertTrue(listed[self.open_].can_withdraw)
+		self.assertFalse(get_service_request(self.producer, self.contracted)["can_reply"])
+
+	def test_the_filter_offers_every_status(self):
+		# CON-P021 criterion 4
 		statuses = [row["value"] for row in get_request_options(self.producer)["statuses"]]
-		self.assertIn("Withdrawn", statuses)
-		self.assertIn("Rejected", statuses)
-		for status in ("Expired", "Quotation", "Contract"):
-			self.assertNotIn(status, statuses)
+		for status in ("Open", "Withdrawn", "Rejected", "Expired", "Quotation", "Contract"):
+			self.assertIn(status, statuses)
+		self.assertEqual(
+			{row.name for row in get_service_requests(self.producer, {"status": "Contract"})},
+			{self.contracted},
+		)

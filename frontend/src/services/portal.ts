@@ -242,6 +242,21 @@ export interface QuotationSummary {
 	can_decide: boolean
 	/** A Rejected quotation's reason, the producer's or recorded on its behalf; null otherwise. */
 	reason: string | null
+	transaction_date: string
+	/** Submitted: it stays, read only, opening its contract (CON-P021 rule 3, task CON-S032). */
+	read_only: boolean
+	/** The contract it became, once issued; null otherwise. */
+	contract: string | null
+	contract_date: string | null
+	/** Submitted, its contract not made yet: Ozone's team is preparing it (CON-Q131). */
+	preparing: boolean
+}
+
+/** What a moved-on request became, which it opens: its contract once issued, else its quotation (requests._became). */
+export interface Became {
+	doctype: "Service Quotation" | "Service Contract"
+	name: string
+	date: string | null
 }
 
 export interface QuotationCollection {
@@ -295,6 +310,11 @@ export interface QuotationDetail {
 	/** A Rejected quotation's reason, the producer's or recorded on its behalf; null otherwise. */
 	reason: string | null
 	comments: RequestComment[]
+	/** Submitted: read only, with the contract it became or being prepared (CON-P021 rule 3, task CON-S032). */
+	read_only: boolean
+	contract: string | null
+	contract_date: string | null
+	preparing: boolean
 }
 
 export interface ServiceRequest {
@@ -317,6 +337,11 @@ export interface ServiceRequest {
 	can_withdraw: boolean
 	/** Why it was Withdrawn (the producer's reason) or Rejected (Ozone's team's): naqel's Status Reason. */
 	status_reason: string | null
+	/** A quotation or contract followed it, or it ended through its quotation: the producer only reads it
+	 *  (CON-P021 rule 2, task CON-S032). */
+	read_only: boolean
+	/** What it opens; null while Ozone's team prepares its quotation, and for one not moved on. */
+	became: Became | null
 }
 
 export interface RequestOptions {
@@ -416,6 +441,15 @@ export interface RequestDetail {
 	can_edit: boolean
 	can_withdraw: boolean
 	can_reply: boolean
+	read_only: boolean
+	became: Became | null
+	/** What it asks for, read only and in the producer's language (Mockup 14 Board 3). */
+	summary: {
+		start_date: string | null
+		end_date: string | null
+		measurement: { uom: string; value: number }[]
+		wastes: { waste_type: string; wastes: string[] }[]
+	}
 	values: {
 		facility: string
 		service_type: string

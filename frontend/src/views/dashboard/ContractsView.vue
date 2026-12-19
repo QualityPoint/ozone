@@ -202,7 +202,7 @@ const reading = ref<Contract | null>(null)
 const justSigned = ref(false)
 // The contract whose bank transfer is being reported
 const reporting = ref<string | null>(null)
-// The contract the overview's pay step landed on, its panel highlighted
+// The contract the overview's pay step, or an "Open contract", landed on, its card highlighted
 const landed = ref<string | null>(null)
 // Pay Online: the checkout being opened, or the contract whose checkout couldn't be
 const { paying, failed: failed_payment, pay } = usePayOnline()
@@ -231,11 +231,14 @@ onMounted(async () => {
 	const toPay = contractNamed(route.query.pay)
 	const landing = payLanding(toPay?.payment)
 	if (toPay && landing === "form") reporting.value = toPay.name
-	if (toPay && landing === "panel") {
-		landed.value = toPay.name
+	// Opened from what became it: a request's or a quotation's "Open contract" (CON-P021 rules 2-3, task CON-S032)
+	const toOpen =
+		toPay && landing === "panel" ? toPay : contractNamed(route.query.open)
+	if (toOpen) {
+		landed.value = toOpen.name
 		await nextTick()
 		document
-			.getElementById(`contract-${toPay.name}`)
+			.getElementById(`contract-${toOpen.name}`)
 			?.scrollIntoView({ block: "center", behavior: "smooth" })
 	}
 })

@@ -26,7 +26,12 @@
             </div>
           </div>
 
-          <div v-for="quotation in request.quotations" :key="quotation.name" class="mt-4 rounded-2xl bg-site-hover/60 px-4 py-3">
+          <div
+            v-for="quotation in request.quotations"
+            :id="`quotation-${quotation.name}`"
+            :key="quotation.name"
+            :class="['mt-4 rounded-2xl bg-site-hover/60 px-4 py-3', landed === quotation.name ? 'ring-2 ring-brand-leaf ring-offset-2 ring-offset-site-bg' : '']"
+          >
             <button
               type="button"
               class="flex w-full flex-wrap items-center gap-3 rounded-xl text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-leaf"
@@ -50,9 +55,25 @@
             <p v-else-if="quotation.status === 'Expired' && quotation.valid_till" class="mt-2 text-caption text-site-muted">
               {{ t("dashboard.quotations.validTill") }} {{ formatDate(quotation.valid_till, locale as LocaleCode) }}
             </p>
+            <!-- Submitted: read only, opening its contract, or being prepared (Mockup 14 Board 4; CON-P021 rule 3) -->
+            <div v-if="quotation.read_only && !quotationOpen(quotation)" class="mt-2 flex flex-wrap items-center gap-2 text-caption">
+              <span class="inline-flex items-center gap-1 font-bold text-site-muted">
+                <LucideLock class="size-3.5" aria-hidden="true" />
+                {{ t("dashboard.requests.moved.readOnly") }}
+              </span>
+              <RouterLink
+                v-if="quotation.contract"
+                :to="becameLink(contractOf(quotation), locale as LocaleCode)"
+                class="inline-flex items-center gap-1.5 rounded-full border-2 border-site-line px-3 py-1 font-bold text-site-heading hover:bg-site-hover"
+              >
+                {{ t("dashboard.requests.moved.openContract") }} <span dir="ltr">{{ quotation.contract }}</span>
+                <LucideArrowRight class="size-3.5 rtl:-scale-x-100" aria-hidden="true" />
+              </RouterLink>
+              <span v-else-if="quotation.preparing" class="text-site-muted">{{ t("dashboard.quotations.submitted.preparingContract") }}</span>
+            </div>
           </div>
           <!-- Ended with its quotation (Withdrawn after a rejection, or Expired): why it is still here (Board 1) -->
-          <p v-if="request.status !== 'Quotation'" class="mt-2 text-caption text-site-muted">
+          <p v-if="request.status === 'Withdrawn' || request.status === 'Expired'" class="mt-2 text-caption text-site-muted">
             {{ t("dashboard.quotations.keptAfterEnd") }} ({{ request.status_label }})
           </p>
           <p v-if="!request.quotations.length" class="mt-4 flex items-center gap-2 text-caption text-site-muted">
@@ -66,10 +87,13 @@
 </template>
 
 <script lang="ts" setup>
-import { computed, onMounted, reactive, ref } from "vue"
+import { computed, nextTick, onMounted, reactive, ref } from "vue"
 import { useI18n } from "vue-i18n"
+import { useRoute } from "vue-router"
+import LucideArrowRight from "~icons/lucide/arrow-right"
 import LucideChevronDown from "~icons/lucide/chevron-down"
 import LucideHourglass from "~icons/lucide/hourglass"
+import LucideLock from "~icons/lucide/lock"
 import LucideReceipt from "~icons/lucide/receipt"
 
 import BaseCard from "@/components/base/BaseCard.vue"
@@ -78,30 +102,60 @@ import DashboardHeading from "@/components/dashboard/DashboardHeading.vue"
 import QuotationPanel from "@/components/dashboard/QuotationPanel.vue"
 import { dashboardPath, localePath } from "@/config/site"
 import {
+	type Became,
 	type QuotationDetail,
 	type QuotationSummary,
 	type ServiceRequest,
 	getQuotations,
 } from "@/services/portal"
 import type { LocaleCode } from "@/types"
+import { becameLink } from "@/utils/became"
 import { formatDate, formatMoney } from "@/utils/format"
 import { statusKey } from "@/utils/quotation"
 import { statusBadge } from "@/utils/status"
 
 const { t, locale } = useI18n()
+const route = useRoute()
 const requests = ref<ServiceRequest[] | null>(null)
 const failed = ref(false)
 const requestsLink = computed(() =>
 	localePath(`${dashboardPath}/requests`, locale.value as LocaleCode),
 )
 
+// The quotation a request's "Open quotation" landed on (`?open=`), opened and highlighted (task CON-S032)
+const landed = ref<string | null>(null)
+
 onMounted(async () => {
 	try {
 		requests.value = await getQuotations()
 	} catch {
 		failed.value = true
+		return
+	}
+	const open = route.query.open
+	if (
+		typeof open === "string" &&
+		requests.value.some((request) =>
+			request.quotations.some((q) => q.name === open),
+		)
+	) {
+		landed.value = open
+		panels[open] = true
+		await nextTick()
+		document
+			.getElementById(`quotation-${open}`)
+			?.scrollIntoView({ block: "center", behavior: "smooth" })
 	}
 })
+
+/** The contract a submitted quotation became, as a request's `became` names it. */
+function contractOf(quotation: QuotationSummary): Became {
+	return {
+		doctype: "Service Contract",
+		name: quotation.contract as string,
+		date: quotation.contract_date,
+	}
+}
 
 // A quotation's details: open while it waits for the producer's answer, else when opened.
 const panels = reactive<Record<string, boolean>>({})

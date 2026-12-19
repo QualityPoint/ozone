@@ -288,6 +288,11 @@ export default {
 		preparing: "يُعدّ فريق أوزون عرض السعر لطلبك.",
 		/** Under a request that ended with its quotation; its status follows, in brackets. */
 		keptAfterEnd: "يبقى هنا بعد انتهاء الطلب",
+		/** A submitted quotation: read only, opening its contract (CON-P021 rule 3, CON-Q131; Mockup 14 Board 4). */
+		submitted: {
+			becameContract: "أصبح عرض السعر هذا العقد",
+			preparingContract: "قبلتَه: يُعدّ فريق أوزون عقدك.",
+		},
 		/** By status without its spaces (utils/quotation: statusKey). */
 		status: {
 			Open: "بانتظار ردك",
@@ -468,6 +473,20 @@ export default {
 		raiseNew: "ارفع طلبًا جديدًا",
 		fullStop: ".",
 		comments: "التعليقات",
+		/** A request that moved on: read only, opening what it became (CON-P021 rule 2, Mockup 14 Boards 1-3, 6). */
+		moved: {
+			readOnly: "للقراءة فقط",
+			details: "التفاصيل",
+			openQuotation: "افتح عرض السعر",
+			openContract: "افتح العقد",
+			becameQuotation: "أصبح هذا الطلب عرض السعر",
+			becameContract: "أصبح هذا الطلب العقد",
+			on: "في",
+			followQuotation: "لم يعد قابلًا للتغيير: تابعه في عرض السعر.",
+			followContract: "لم يعد قابلًا للتغيير: تابعه في العقد.",
+			preparing: "يُعدّ فريق أوزون عرض السعر له: لم يعد قابلًا للتغيير.",
+			period: "المدة",
+		},
 		loading: "جارٍ التحميل…",
 		noComments: "لا توجد تعليقات بعد.",
 		team: "فريق أوزون",

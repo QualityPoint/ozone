@@ -18,6 +18,7 @@ from ozone.portal.contracts import (
 )
 from ozone.portal.quotations import (
 	awaits_answer,
+	get_quotations,
 )
 from ozone.producer import (
 	owned_names,
@@ -72,7 +73,8 @@ def get_overview(producer: frappe._dict) -> dict:
 		"counts": {
 			"facilities": len(facilities),
 			"service_requests": len(requests),
-			"quotations": len(quotations),
+			# What the Quotations page shows, its submitted ones too (CON-P021 rule 9, task CON-S032)
+			"quotations": sum(len(request.quotations) for request in get_quotations(producer)),
 			"contracts": len(contracts),
 		},
 		"next_steps": _next_steps(facilities, requests, quotations, contracts),

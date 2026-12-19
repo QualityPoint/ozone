@@ -98,7 +98,7 @@ def get_contracts(producer: frappe._dict) -> list[dict]:
 		order_by="modified desc",
 	)
 	names = [q.name for q in quotations] or [""]
-	issued = _issued("Service Quotation", names)
+	issued = issued_contracts("Service Quotation", names)
 	entries = [
 		_entry(
 			quotation=q.name,
@@ -130,7 +130,7 @@ def get_contracts(producer: frappe._dict) -> list[dict]:
 		fields=["name", "service_type", "facility", "start_date", "end_date", "service_term"],
 		order_by="modified desc",
 	)
-	contracted = _issued("Service Request", [r.name for r in requests] or [""])
+	contracted = issued_contracts("Service Request", [r.name for r in requests] or [""])
 	for request in requests:
 		contract = contracted.get(request.name)
 		entries.append(
@@ -178,8 +178,9 @@ def _shown(contract) -> bool:
 	return contract.status not in HIDDEN_STATUSES
 
 
-def _issued(document_type: str, names: list[str]) -> dict:
-	"""The contracts the producer sees (_shown) following these documents, by document."""
+def issued_contracts(document_type: str, names: list[str]) -> dict:
+	"""The contracts the producer sees (_shown) following these documents, by document: the Contracts page's, and
+	what a request or quotation became on its own page (requests.py, quotations.py; CON-P021, task CON-S032)."""
 	return {
 		row.document_name: row
 		for row in frappe.get_all(
