@@ -36,6 +36,7 @@ declare module 'vue' {
     CapabilitiesTracking: typeof import('./src/components/capabilities/CapabilitiesTracking.vue')['default']
     CommentThread: typeof import('./src/components/dashboard/CommentThread.vue')['default']
     ContractDocument: typeof import('./src/components/dashboard/ContractDocument.vue')['default']
+    ContractPayment: typeof import('./src/components/dashboard/ContractPayment.vue')['default']
     DashboardHeading: typeof import('./src/components/dashboard/DashboardHeading.vue')['default']
     DashboardNav: typeof import('./src/components/dashboard/DashboardNav.vue')['default']
     FacilityMap: typeof import('./src/components/dashboard/FacilityMap.vue')['default']
@@ -85,5 +86,6 @@ declare module 'vue' {
     TheFooter: typeof import('./src/components/layout/TheFooter.vue')['default']
     TheHeader: typeof import('./src/components/layout/TheHeader.vue')['default']
     ThemeToggle: typeof import('./src/components/layout/ThemeToggle.vue')['default']
+    TransferForm: typeof import('./src/components/dashboard/TransferForm.vue')['default']
   }
 }

@@ -22,6 +22,9 @@ functions and hooks below, and never edits naqel's code. The producer dashboard'
 | `naqel...waste_type.get_wastes` | `portal/requests.py` | The wastes a waste type may add |
 | `naqel...service_quotation`: `CLIENT_STATUSES`, `AWAITING_CLIENT`, `NEEDS_MESSAGE`, `ServiceQuotation` | `portal/quotations.py`, `portal/overview.py` | The client's answer to a quotation |
 | `naqel.utils.contract.signature`: `can_sign`, `sign_contract` | `portal/contracts.py` | The client signing its contract |
+| `naqel.utils.contract.contract_status.AWAITING_PAYMENT` | `portal/contracts.py`, `notifications.py` | A contract issued and waiting for its required payment (CON-S019) |
+| `naqel.utils.contract.payment`: `required_payment`, `received_payment`, `still_required` | `portal/contracts.py` | What a contract Awaiting Payment asks, has received and still asks (CON-S019) |
+| `naqel.utils.contract.transfer`: `bank_details`, `transfer_under_review`, `report_transfer`, `REPORTED` | `portal/contracts.py`, `notifications.py` | Where to transfer, the reported transfer under review, the client's report, and the mark of a reported draft (CON-P009 rules 8–10) |
 
 The dotted `naqel...` paths are the DocType modules under `naqel/naqel_contracting/doctype/`,
 `naqel/naqel_calculator/doctype/` and `naqel/naqel/doctype/`.
@@ -34,6 +37,7 @@ The dotted `naqel...` paths are the DocType modules under `naqel/naqel_contracti
 | `doc_events` `on_update` | Service Quotation | `ozone.notifications.quotation_sent` |
 | `doc_events` `on_update` | Service Request | `ozone.notifications.clarification_asked` |
 | `doc_events` `on_submit` | Service Contract | `ozone.notifications.contract_issued` |
+| `doc_events` `on_submit`, `on_trash` | Payment Entry (ERPNext's, referencing naqel's Service Contract) | `ozone.notifications.payment_received`, `ozone.notifications.transfer_refused` (naqel's `refuse_transfer` deletes the reported draft with `flags.refusal_reason`) |
 
 ## Records
 

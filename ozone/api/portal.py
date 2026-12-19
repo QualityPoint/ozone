@@ -146,6 +146,13 @@ def sign_contract(name: str, signee: str, signature: str) -> list[dict]:
 	return contracts.sign_contract(require_producer(), name, signee, signature)
 
 
+@frappe.whitelist(methods=["POST"])
+def report_transfer(name: str, number: str, date: str, amount: float, file_url: str) -> list[dict]:
+	"""Report a bank transfer for a contract Awaiting Payment: its number, date and amount, and the receipt the
+	producer uploaded (its private File's URL); the contracts again."""
+	return contracts.report_transfer(require_producer(), name, number, date, amount, file_url)
+
+
 @frappe.whitelist(methods=["GET"])
 def get_quotations() -> list[dict]:
 	return quotations.get_quotations(require_producer())

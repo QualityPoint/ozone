@@ -27,6 +27,8 @@ export interface Overview {
 
 export type NextStepKind =
 	| "sign"
+	| "pay"
+	| "transfer_review"
 	| "quotation"
 	| "revised"
 	| "clarification"
@@ -42,7 +44,7 @@ export interface NextStep {
 	name?: string
 	title?: string
 	facility?: string
-	/** A quotation to answer. */
+	/** A quotation to answer, or what a contract still asks to be paid. */
 	amount?: number
 	currency?: string
 }
@@ -592,11 +594,41 @@ export interface ContractEntry {
 		can_sign: boolean
 		/** Who signed it and when, once signed. */
 		signed: { signee: string | null; signed_on: string | null } | false
+		/** While it is Awaiting Payment (Mockup 11 Boards 1 to 3); null otherwise. */
+		payment: ContractPayment | null
+		/** What its Service requires is paid, and only the signature is missing. */
+		payment_received: boolean
 	} | null
 }
 
-/** The submitted quotations and the contracts that follow them (not Draft or Cancelled ones); no payment until
- *  CON-S019. */
+/** A bank transfer reported for a contract: under review, or refused. */
+export interface ReportedTransfer {
+	number: string | null
+	date: string | null
+	amount: number | null
+	currency: string | null
+}
+
+/** What a contract Awaiting Payment asks, and where to transfer it (naqel's transfer.bank_details). */
+export interface ContractPayment {
+	required: number
+	received: number
+	to_pay: number
+	currency: string
+	/** The company's bank account to transfer to; null: no transfer offered. */
+	bank: {
+		bank: string
+		account_name: string
+		iban: string
+		reference: string
+	} | null
+	/** The reported transfer Ozone's team checks. */
+	under_review: ReportedTransfer | null
+	/** The last one refused, with Ozone's reason; none while one is under review. */
+	refused: (ReportedTransfer & { reason: string }) | null
+}
+
+/** The submitted quotations and the contracts that follow them (not Draft or Cancelled ones). */
 export function getContracts(): Promise<ContractEntry[]> {
 	return getMethod(`${API}.get_contracts`)
 }
@@ -643,6 +675,15 @@ export function signContract(
 	signature: string,
 ): Promise<ContractEntry[]> {
 	return postMethod(`${API}.sign_contract`, { name, signee, signature })
+}
+
+/** Report a bank transfer for a contract Awaiting Payment: its number, date and amount, and the receipt uploaded
+ *  (uploadFile's URL). The contracts again. */
+export function reportTransfer(
+	name: string,
+	transfer: { number: string; date: string; amount: number; file_url: string },
+): Promise<ContractEntry[]> {
+	return postMethod(`${API}.report_transfer`, { name, ...transfer })
 }
 
 /** The requests that have turned into a quotation, each with the quotations sent for it. */

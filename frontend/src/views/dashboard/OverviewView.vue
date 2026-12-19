@@ -1,6 +1,6 @@
 <template>
   <!-- The dashboard's first page (ozone/portal/overview.py): who the account belongs to and its next step
-       (a contract to sign, a quotation to answer…; no payment until CON-S019), the journey from facility to
+       (a contract to pay or to sign, a quotation to answer…), the journey from facility to
        contract with the latest of each, what else waits, its latest contracts, and what Ozone's team did
        lately (the notifications). -->
   <section class="space-y-6">
@@ -40,7 +40,7 @@
 
           <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
             <p v-if="next.amount && next.currency" class="text-title font-extrabold text-site-heading" dir="ltr">{{ money(next.amount, next.currency) }}</p>
-            <BaseButton :to="next.kind === 'sign' ? { path: pageLink(next.section), query: { sign: next.name } } : pageLink(next.section)" class="ms-auto">
+            <BaseButton :to="stepLink(next)" class="ms-auto">
               {{ t("dashboard.overview.next.open") }}
               <LucideArrowRight class="size-4 rtl:-scale-x-100" aria-hidden="true" />
             </BaseButton>
@@ -85,7 +85,7 @@
           <ul class="mt-4 space-y-2">
             <li v-for="step in others" :key="`${step.kind}-${step.name}`">
               <RouterLink
-                :to="pageLink(step.section)"
+                :to="stepLink(step)"
                 class="flex items-center gap-3 rounded-2xl bg-site-tint p-3 transition hover:bg-site-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-leaf"
               >
                 <span class="size-2 shrink-0 rounded-full bg-brand-red" aria-hidden="true" />
@@ -185,7 +185,7 @@
 import { storeToRefs } from "pinia"
 import { computed, onMounted, ref } from "vue"
 import { useI18n } from "vue-i18n"
-import { useRouter } from "vue-router"
+import { type RouteLocationRaw, useRouter } from "vue-router"
 import LucideArrowRight from "~icons/lucide/arrow-right"
 import LucideBuilding2 from "~icons/lucide/building-2"
 import LucideChevronRight from "~icons/lucide/chevron-right"
@@ -203,6 +203,7 @@ import JourneyStage from "@/components/dashboard/JourneyStage.vue"
 import { useLocale } from "@/composables/useLocale"
 import { dashboardPath, localePath } from "@/config/site"
 import {
+	type NextStep,
 	type Notification,
 	getNotifications,
 	markNotificationsRead,
@@ -250,6 +251,18 @@ async function openActivity(item: Notification) {
 
 function pageLink(page: string): string {
 	return localePath(`${dashboardPath}/${page}`, current.value)
+}
+
+/** A step's page; a contract to sign or to pay opens there at once (ContractsView: `?sign=`, `?pay=`). */
+const STEP_QUERY: Partial<Record<NextStep["kind"], string>> = {
+	sign: "sign",
+	pay: "pay",
+}
+
+function stepLink(step: NextStep): RouteLocationRaw {
+	const key = STEP_QUERY[step.kind]
+	const path = pageLink(step.section)
+	return key && step.name ? { path, query: { [key]: step.name } } : path
 }
 
 function money(amount: number, currency: string): string {

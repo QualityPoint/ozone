@@ -3,8 +3,9 @@
        submitted, with the Service Contract that follows it ("being prepared" until the team issues it),
        and any other contract of the producer's Customer; a quotation's details open below it. Each contract
        opens as it prints (ContractDocument), and an issued one waiting for the producer's signature is
-       signed there; no payment until CON-S019. `?sign=<contract>` opens it to sign (the overview's
-       next step). -->
+       signed there. One Awaiting Payment shows what it asks (ContractPayment) and takes the report of a
+       bank transfer (TransferForm; CON-S019, Mockup 11). `?sign=<contract>` opens it to sign, and
+       `?pay=<contract>` opens its transfer form (the overview's next steps). -->
   <section>
     <DashboardHeading :eyebrow="t('dashboard.nav.groups.operations')" :title="t('dashboard.nav.contracts')" :intro="t('dashboard.contracts.intro')" />
     <p
@@ -55,8 +56,20 @@
             </div>
           </div>
 
-          <!-- The contract itself: read it, and sign it once Ozone's team issues it -->
+          <!-- What it asks to be paid before it takes effect -->
+          <ContractPayment v-if="entry.contract?.payment" :payment="entry.contract.payment" />
+
+          <!-- The contract itself: report a transfer, read it, and sign it once Ozone's team issues it -->
           <div v-if="entry.contract" class="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
+            <BaseButton
+              v-if="entry.contract.payment && canReport(entry.contract.payment)"
+              variant="outline"
+              :aria-expanded="reporting === entry.contract.name"
+              @click="reporting = reporting === entry.contract.name ? null : entry.contract.name"
+            >
+              <LucideLandmark class="size-4" aria-hidden="true" />
+              {{ t("dashboard.contracts.payment.report") }}
+            </BaseButton>
             <BaseButton v-if="entry.contract.can_sign" @click="reading = entry.contract">
               <LucidePenLine class="size-4" aria-hidden="true" />
               {{ t("dashboard.contracts.sign.action") }}
@@ -79,6 +92,16 @@
               <template v-if="entry.contract.signed.signed_on">· <span dir="ltr">{{ formatDateTime(entry.contract.signed.signed_on, locale as LocaleCode) }}</span></template>
             </span>
           </div>
+          <BaseNotice v-if="entry.contract?.payment_received" kind="success" class="mt-4">
+            {{ t("dashboard.contracts.payment.receivedNotice") }}
+          </BaseNotice>
+          <TransferForm
+            v-if="entry.contract?.payment && reporting === entry.contract.name"
+            :name="entry.contract.name"
+            :payment="entry.contract.payment"
+            @reported="reported"
+            @cancel="reporting = null"
+          />
 
           <!-- The accepted quotation it follows -->
           <template v-if="entry.quotation">
@@ -116,6 +139,7 @@ import LucideBadgeCheck from "~icons/lucide/badge-check"
 import LucideFileText from "~icons/lucide/file-text"
 import LucideHandshake from "~icons/lucide/handshake"
 import LucideHourglass from "~icons/lucide/hourglass"
+import LucideLandmark from "~icons/lucide/landmark"
 import LucidePenLine from "~icons/lucide/pen-line"
 import LucideReceipt from "~icons/lucide/receipt"
 
@@ -123,8 +147,11 @@ import BaseButton from "@/components/base/BaseButton.vue"
 import BaseCard from "@/components/base/BaseCard.vue"
 import BaseNotice from "@/components/base/BaseNotice.vue"
 import ContractDocument from "@/components/dashboard/ContractDocument.vue"
+import ContractPayment from "@/components/dashboard/ContractPayment.vue"
 import DashboardHeading from "@/components/dashboard/DashboardHeading.vue"
 import QuotationPanel from "@/components/dashboard/QuotationPanel.vue"
+import TransferForm from "@/components/dashboard/TransferForm.vue"
+import { canReport } from "@/composables/useTransferReport"
 import { dashboardPath, localePath } from "@/config/site"
 import { type ContractEntry, getContracts } from "@/services/portal"
 import type { LocaleCode } from "@/types"
@@ -139,6 +166,8 @@ const open = reactive<Record<string, boolean>>({})
 type Contract = NonNullable<ContractEntry["contract"]>
 const reading = ref<Contract | null>(null)
 const justSigned = ref(false)
+// The contract whose bank transfer is being reported
+const reporting = ref<string | null>(null)
 const route = useRoute()
 const quotationsLink = computed(() =>
 	localePath(`${dashboardPath}/quotations`, locale.value as LocaleCode),
@@ -151,13 +180,26 @@ onMounted(async () => {
 		failed.value = true
 		return
 	}
-	// The overview's next step: the contract to sign opens at once
+	// The overview's next steps: the contract to sign opens at once, or the transfer to report
 	const name = route.query.sign
 	reading.value =
 		entries.value.find(
 			(entry) => entry.contract?.name === name && entry.contract.can_sign,
 		)?.contract ?? null
+	const pay = entries.value.find(
+		(entry) =>
+			entry.contract?.name === route.query.pay &&
+			entry.contract.payment &&
+			canReport(entry.contract.payment),
+	)
+	reporting.value = pay?.contract?.name ?? null
 })
+
+/** Reported: the contracts as they now are, the transfer under review. */
+function reported(contracts: ContractEntry[]) {
+	entries.value = contracts
+	reporting.value = null
+}
 
 /** Signed: the contracts as they now are (the menu's counts follow: services/http's CHANGED event). */
 function signed(contracts: ContractEntry[]) {

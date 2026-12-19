@@ -1,17 +1,32 @@
 """The producer's contracts (docs/producer_dashboard/api.md): each quotation it accepted that the team has
 submitted, and each request the team contracts straight away (its Service allows it), with the Service Contract that
 follows it ("being prepared" until the team issues one), and any other contract of its Customer. A contract still in
-Draft is the team's and isn't shown, nor is a cancelled one. The portal takes no payment until CON-S019 builds the
-contract's own (CON-S024: naqel's Sales Order path is gone, CON-P011 rule 5)."""
+Draft is the team's and isn't shown, nor is a cancelled one. A contract Awaiting Payment is paid by a bank transfer
+the client reports (CON-P009 rules 8 to 10, task CON-S019); paying online is CON-S027's."""
+
+import json
 
 import frappe
 from frappe import _
 from frappe.utils import flt
+from naqel.utils.contract.contract_status import AWAITING_PAYMENT
+from naqel.utils.contract.payment import (
+	received_payment,
+	required_payment,
+	still_required,
+)
 from naqel.utils.contract.signature import (
 	can_sign,
 )
 from naqel.utils.contract.signature import (
 	sign_contract as sign_service_contract,
+)
+from naqel.utils.contract.transfer import (
+	bank_details,
+	transfer_under_review,
+)
+from naqel.utils.contract.transfer import (
+	report_transfer as report_contract_transfer,
 )
 from naqel.utils.service_term import (
 	has_end_date,
@@ -21,11 +36,20 @@ from ozone.portal import own_doc, status_color
 from ozone.producer import owned_names
 
 HIDDEN_STATUSES = ("Draft", "Cancelled")
+# Paid, waiting for the producer's signature (naqel's contract_status.get_submitted_status)
+UNSIGNED = "Unsigned"
 CONTRACT_FIELDS = [
 	"name",
 	"docstatus",
 	"status",
 	"company",
+	"customer",
+	# What its payment helpers read (naqel.utils.contract.payment)
+	"payment_requirement",
+	"advance_payment_percentage",
+	"advance_paid",
+	"party_account_currency",
+	"conversion_rate",
 	"rounded_total",
 	"grand_total",
 	"contract_date",
@@ -178,8 +202,9 @@ def _entry(
 
 
 def _contract(contract) -> dict:
-	"""A contract as the producer sees it, with no payment until CON-S019. One waiting for the producer's signature can
-	be signed (can_sign); a signed one says by whom and when."""
+	"""A contract as the producer sees it. One waiting for the producer's signature can be signed (can_sign); a signed
+	one says by whom and when. `payment` while it is Awaiting Payment (_payment); `payment_received` once what its
+	Service requires is paid and only the signature is missing (Mockup 11 Board 3)."""
 	return {
 		"name": contract.name,
 		"status": contract.status,
@@ -188,7 +213,81 @@ def _contract(contract) -> dict:
 		"contract_date": contract.contract_date,
 		"can_sign": can_sign(contract),
 		"signed": bool(contract.is_signed) and {"signee": contract.signee, "signed_on": contract.signed_on},
+		"payment": _payment(contract) if contract.status == AWAITING_PAYMENT else None,
+		"payment_received": contract.status == UNSIGNED and required_payment(contract) > 0,
 	}
+
+
+def _payment(contract) -> dict:
+	"""What the contract Awaiting Payment asks (Mockup 11 Boards 1 to 3): `{required, received, to_pay, currency,
+	bank, under_review, refused}`. `bank` is where to transfer (None: no transfer offered, rule 9); `under_review` the
+	reported transfer Accounts checks (rule 8), else `refused` the last one refused with its reason (rule 10)."""
+	review = transfer_under_review(contract.name)
+	return {
+		"required": required_payment(contract),
+		"received": received_payment(contract),
+		"to_pay": still_required(contract),
+		"currency": contract.currency,
+		"bank": bank_details(contract),
+		"under_review": review
+		and {
+			"number": review.reference_no,
+			"date": review.reference_date,
+			"amount": review.paid_amount,
+			"currency": review.currency,
+		},
+		"refused": None if review else last_refusal(contract.name),
+	}
+
+
+def last_refusal(contract_name: str) -> dict | None:
+	"""The contract's last refused transfer (`{number, date, amount, currency, reason}`): the reason as Accounts wrote
+	it, kept by the Alert that told the client (ozone.notifications.transfer_refused), and the transfer as it was,
+	from Frappe's Deleted Document of its draft (`delete_doc: add_to_deleted_document`)."""
+	alert = frappe.get_all(
+		"Notification Log",
+		filters={
+			"document_type": "Service Contract",
+			"document_name": contract_name,
+			"source_doctype": "Payment Entry",
+		},
+		fields=["email_content", "source_name", "creation"],
+		order_by="creation desc",
+		limit=1,
+	)
+	if not alert:
+		return None
+	alert = alert[0]
+	# Written just after the Alert (on_trash) in the same request; a later draft may reuse the name
+	deleted = frappe.get_all(
+		"Deleted Document",
+		filters={
+			"deleted_doctype": "Payment Entry",
+			"deleted_name": alert.source_name,
+			"creation": [">=", alert.creation],
+		},
+		pluck="data",
+		order_by="creation asc",
+		limit=1,
+	)
+	draft = frappe._dict(json.loads(deleted[0])) if deleted else frappe._dict()
+	return {
+		"number": draft.reference_no,
+		"date": draft.reference_date,
+		"amount": draft.paid_amount,
+		"currency": draft.paid_from_account_currency,
+		"reason": alert.email_content,
+	}
+
+
+def report_transfer(
+	producer: frappe._dict, name: str, number: str, date: str, amount: float, file_url: str
+) -> list[dict]:
+	"""The producer reports its bank transfer for its own contract (naqel's utils.contract.transfer, rule 8):
+	`get_contracts` again."""
+	contract = _own_contract(producer, name)
+	report_contract_transfer(contract.name, number, date, amount, file_url)
+	return get_contracts(producer)
 
 
 def _own_contract(producer: frappe._dict, name: str):

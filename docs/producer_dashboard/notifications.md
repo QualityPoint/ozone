@@ -11,10 +11,13 @@ nothing is e-mailed.
 | A quotation sent to the producer (Open), waiting for its answer | Service Quotation `on_update`: `quotation_sent` | Quotations |
 | A quotation sent again revised (Revised) after the producer asked for a revision, with its own message (CON-P008 rule 1) | Service Quotation `on_update`: `quotation_sent` | Quotations |
 | A Service Request it is asked to clarify | Service Request `on_update` (never submitted: naqel works it by status): `clarification_asked` | Requests |
-| A contract issued (submitted) | Service Contract `on_submit`: `contract_issued` | Contracts |
+| A contract issued (submitted); Awaiting Payment, it asks to be paid ("Contract {0} is issued: pay to have it take effect.") | Service Contract `on_submit`: `contract_issued` | Contracts |
+| A payment received against a contract: each Service Contract in the Payment Entry's references, with the amount allocated to it | Payment Entry `on_submit` (Receive only): `payment_received` | Contracts |
+| A bank transfer the client reported, refused by Ozone's team with its reason (CON-P009 rule 10) | Payment Entry `on_trash` (a draft Reported by Client with `flags.refusal_reason`, as naqel's `refuse_transfer` deletes it): `transfer_refused` | Contracts |
 
-No alert for a contract's payment or renewal until the contract's own payment and renewal are built (CON-S024; CON-S019,
-CON-S018).
+The refusal's Alert names the contract as its document and the deleted Payment Entry as its source, and keeps the
+reason as written in `email_content`: the contract's payment panel reads it there (`ozone/portal/contracts.py:
+last_refusal`). No alert for a renewal until renewals are built (CON-S018).
 
 ## How
 

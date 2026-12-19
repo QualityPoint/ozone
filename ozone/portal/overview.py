@@ -1,7 +1,7 @@
 """The dashboard's first page (docs/producer_dashboard/api.md): the producer, how many records it has, what waits for
-it (next steps: a contract to sign, a quotation to answer, new or revised, a clarification to give, a draft to
-submit; no payment until CON-S019), where each stage of its journey stands (facility, request, quotation, contract:
-the latest of each) and its latest contracts. The counts are those each page lists."""
+it (next steps: a contract to pay or its transfer under review, a contract to sign, a quotation to answer, new
+or revised, a clarification to give, a draft to submit), where each stage of its journey stands (facility, request,
+quotation, contract: the latest of each) and its latest contracts. The counts are those each page lists."""
 
 import frappe
 from frappe import _
@@ -87,10 +87,14 @@ def get_overview(producer: frappe._dict) -> dict:
 
 
 def _next_steps(facilities, requests, quotations, contracts) -> list[dict]:
-	"""What waits for the producer, the most pressing first (a contract to sign, a quotation to answer, new or
-	revised, a clarification, a draft): `{kind, section, name, title, facility}`, and a quotation's `amount` and
-	`currency`. A new producer is pointed to its first facility, then to its first request."""
+	"""What waits for the producer, the most pressing first (a contract to pay or its transfer under review, a contract
+	to sign, a quotation to answer, new or revised, a clarification, a draft): `{kind, section, name, title,
+	facility}`, and a contract's or quotation's `amount` and `currency`. A new producer is pointed to its first
+	facility, then to its first request."""
 	steps = [
+		_payment_step(entry) for entry in contracts if entry["contract"] and entry["contract"]["payment"]
+	]
+	steps += [
 		{
 			"kind": "sign",
 			"section": "contracts",
@@ -132,6 +136,21 @@ def _next_steps(facilities, requests, quotations, contracts) -> list[dict]:
 	elif not requests:
 		steps.append({"kind": "request", "section": "requests"})
 	return steps
+
+
+def _payment_step(entry: dict) -> dict:
+	"""A contract Awaiting Payment: "Pay to have your contract take effect", or "Your bank transfer is under review"
+	while Accounts checks the one reported (Mockup 11 Board 4)."""
+	payment = entry["contract"]["payment"]
+	return {
+		"kind": "transfer_review" if payment["under_review"] else "pay",
+		"section": "contracts",
+		"name": entry["contract"]["name"],
+		"title": entry["service_title"],
+		"facility": entry["facility_title"],
+		"amount": payment["to_pay"],
+		"currency": payment["currency"],
+	}
 
 
 def _facility_stage(facility) -> dict:

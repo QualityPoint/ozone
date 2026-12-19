@@ -4,14 +4,21 @@ that user's language. Written by document hooks (hooks.py doc_events) when Ozone
 
 - a quotation sent to them (Open), or sent again revised (Revised), waiting for their answer;
 - a Service Request they are asked to clarify;
-- a contract issued (submitted).
+- a contract issued (submitted), asking for its payment when it is Awaiting Payment;
+- a payment received against a contract (its Payment Entry submitted);
+- a bank transfer they reported, refused by Accounts with a reason (task CON-S019).
 
-No payment or renewal alert until the contract's own payment and renewal are built (CON-S024)."""
+No renewal alert until the contract's renewal is built (CON-S018)."""
 
 import frappe
 from frappe import _
+from frappe.utils import flt
+from naqel.utils.contract.contract_status import AWAITING_PAYMENT
+from naqel.utils.contract.transfer import REPORTED
 
 from ozone.producer import party_users
+
+CONTRACT = "Service Contract"
 
 # The dashboard section each notified record opens in (the frontend's localized path)
 SECTIONS = {
@@ -21,8 +28,9 @@ SECTIONS = {
 }
 
 
-def notify(party_type: str, party: str, doctype: str, name: str, message):
-	"""An Alert for each of the party's website users; `message(lang)` is its text in that user's language."""
+def notify(party_type: str, party: str, doctype: str, name: str, message, **fields):
+	"""An Alert for each of the party's website users; `message(lang)` is its text in that user's language. `fields`
+	are more of the Notification Log's (a source, a text kept with it)."""
 	default = frappe.db.get_default("lang") or "en"
 	for user in party_users(party_type, party):
 		lang = frappe.db.get_value("User", user, "language") or default
@@ -36,8 +44,13 @@ def notify(party_type: str, party: str, doctype: str, name: str, message):
 				"document_type": doctype,
 				"document_name": name,
 				"link": SECTIONS[doctype],
+				**fields,
 			}
 		).insert(ignore_permissions=True)
+
+
+def _money(amount: float, currency: str | None) -> str:
+	return frappe.format(flt(amount), {"fieldtype": "Currency", "options": currency})
 
 
 def _became(doc, field: str, value: str) -> bool:
@@ -74,11 +87,55 @@ def clarification_asked(request, method=None):
 
 
 def contract_issued(contract, method=None):
-	"""Service Contract on_submit: issued."""
-	notify(
-		"Customer",
-		contract.customer,
-		contract.doctype,
-		contract.name,
-		lambda lang: _("Contract {0} has been issued.", lang=lang).format(contract.name),
-	)
+	"""Service Contract on_submit: issued; one Awaiting Payment asks to be paid (Mockup 11 Board 4)."""
+
+	def issued(lang: str) -> str:
+		if contract.status == AWAITING_PAYMENT:
+			return _("Contract {0} is issued: pay to have it take effect.", lang=lang).format(contract.name)
+		return _("Contract {0} has been issued.", lang=lang).format(contract.name)
+
+	notify("Customer", contract.customer, contract.doctype, contract.name, issued)
+
+
+def _contract_rows(entry):
+	return [row for row in entry.get("references") or [] if row.reference_doctype == CONTRACT]
+
+
+def payment_received(entry, method=None):
+	"""Payment Entry on_submit: a payment received against a contract (Mockup 11 Board 4)."""
+	if entry.payment_type != "Receive":
+		return
+	for row in _contract_rows(entry):
+		customer, currency = frappe.db.get_value(CONTRACT, row.reference_name, ["customer", "currency"])
+		notify(
+			"Customer",
+			customer,
+			CONTRACT,
+			row.reference_name,
+			lambda lang, row=row, currency=currency: _(
+				"{0} received for contract {1}. Thank you.", lang=lang
+			).format(_money(row.allocated_amount, currency), row.reference_name),
+		)
+
+
+def transfer_refused(entry, method=None):
+	"""Payment Entry on_trash: Accounts refused a bank transfer the client reported (naqel's refuse_transfer passes
+	its reason in `flags.refusal_reason`; rule 10, Mockup 11 Board 4). The Alert's source is the deleted draft and
+	it keeps the reason as written, which the contract's panel shows (ozone.portal.contracts.last_refusal)."""
+	reason = entry.flags.get("refusal_reason")
+	if entry.docstatus != 0 or not entry.get(REPORTED) or not reason:
+		return
+	for row in _contract_rows(entry):
+		customer = frappe.db.get_value(CONTRACT, row.reference_name, "customer")
+		notify(
+			"Customer",
+			customer,
+			CONTRACT,
+			row.reference_name,
+			lambda lang, row=row: _("Your bank transfer for contract {0} was refused: {1}", lang=lang).format(
+				row.reference_name, reason
+			),
+			source_doctype=entry.doctype,
+			source_name=entry.name,
+			email_content=reason,
+		)

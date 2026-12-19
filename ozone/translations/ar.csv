@@ -46,3 +46,6 @@ Ozone's team asks you to clarify request {0}.,يطلب منك فريق أوزو�
 Contract {0} has been issued.,صدر العقد {0}.,
 Awaiting Payment,بانتظار الدفع,
 Payment Received,استُلمت الدفعة,
+Contract {0} is issued: pay to have it take effect.,صدر العقد {0}: ادفع ليسري.,
+{0} received for contract {1}. Thank you.,استلمنا {0} للعقد {1}. شكرًا لك.,
+Your bank transfer for contract {0} was refused: {1},رُفضت حوالتك المصرفية للعقد {0}: {1},
