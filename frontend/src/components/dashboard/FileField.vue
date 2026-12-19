@@ -8,9 +8,9 @@
       <label
         :class="[
           'inline-flex cursor-pointer items-center gap-2 rounded-xl border-2 px-4 py-2.5 text-caption font-bold transition',
-          'border-site-line text-site-heading hover:border-brand-green focus-within:ring-4 focus-within:ring-brand-leaf/20',
+          'text-site-heading hover:border-brand-green focus-within:ring-4 focus-within:ring-brand-leaf/20',
           busy ? 'pointer-events-none opacity-60' : '',
-          error ? 'border-red-500' : '',
+          message ? 'border-brand-red' : 'border-site-line',
         ]"
       >
         <LucideUpload class="size-4" aria-hidden="true" />
@@ -28,12 +28,12 @@
         {{ t("dashboard.facilities.fileUploaded") }}
       </a>
     </div>
-    <p v-if="error || failed" class="mt-1.5 text-caption font-bold text-red-600 dark:text-red-400">{{ error || failed }}</p>
+    <p v-if="message" class="mt-1.5 text-caption font-bold text-brand-red dark:text-brand-red-300">{{ message }}</p>
   </div>
 </template>
 
 <script lang="ts" setup>
-import { ref, useId } from "vue"
+import { computed, ref, useId } from "vue"
 import { useI18n } from "vue-i18n"
 import LucideFileCheck from "~icons/lucide/file-check"
 import LucideUpload from "~icons/lucide/upload"
@@ -58,6 +58,9 @@ const { t } = useI18n()
 const labelId = useId()
 const busy = ref(false)
 const failed = ref("")
+// The upload's own failure first, then the form's message (CON-Q124, task CON-S031): a client whose file the server
+// refused learns it, instead of reading the form's "required" again; the next upload clears it (pick)
+const message = computed(() => failed.value || props.error || "")
 
 async function pick(event: Event) {
 	const input = event.target as HTMLInputElement

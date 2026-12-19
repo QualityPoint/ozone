@@ -51,7 +51,7 @@ import BaseNotice from "@/components/base/BaseNotice.vue"
 import FileField from "@/components/dashboard/FileField.vue"
 import { useTransferReport } from "@/composables/useTransferReport"
 import type { ContractEntry, ContractPayment } from "@/services/portal"
-import { formatMoney } from "@/utils/format"
+import { formatIban, formatMoney } from "@/utils/format"
 
 const props = defineProps<{ name: string; payment: ContractPayment }>()
 const emit = defineEmits<{
@@ -72,7 +72,7 @@ const bankRows = computed(() => {
 	return [
 		{ key: "bank", value: bank.bank, ltr: false },
 		{ key: "accountName", value: bank.account_name, ltr: false },
-		{ key: "iban", value: bank.iban, ltr: true },
+		{ key: "iban", value: formatIban(bank.iban), ltr: true },
 		{ key: "reference", value: bank.reference, ltr: true },
 	]
 })

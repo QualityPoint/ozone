@@ -54,6 +54,22 @@ export function formatMoney(
 	}).format(value)
 }
 
+/**
+ * An IBAN as ERPNext's Bank Account form shows it: in groups of four, "SA03 8000 0000 6080 1016 7519", save those
+ * of Burundi, El Salvador, Egypt and Libya, shown as stored. Mirrors Frappe's frappe.utils.get_formatted_iban
+ * (public/js/frappe/utils/utils.js, Frappe 16.65.0), which the portal can't load; ERPNext stores the IBAN without
+ * spaces. CON-Q125, task CON-S031.
+ */
+export function formatIban(value: string): string {
+	if (
+		!value ||
+		["BI", "SV", "EG", "LY"].some((country) => value.startsWith(country))
+	) {
+		return value
+	}
+	return value.replaceAll(" ", "").replace(/(.{4})(?=.)/g, "$1 ")
+}
+
 export type PluralForms = Record<
 	"one" | "two" | "few" | "many" | "other",
 	string
