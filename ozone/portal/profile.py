@@ -5,6 +5,7 @@ import frappe
 from frappe import _
 from frappe.utils import cstr
 
+from ozone.locales import SUPPORTED_LOCALES
 from ozone.portal import own_doc, pick
 from ozone.producer import main_party, owned_names
 
@@ -58,6 +59,19 @@ def update_avatar(producer: frappe._dict, file_url: str | None) -> dict:
 			frappe.throw(_("Choose an image (JPG or PNG)."))
 	frappe.db.set_value("User", frappe.session.user, "user_image", file_url)
 	return get_profile(producer)
+
+
+def set_language(producer: frappe._dict, lang: str) -> dict:
+	"""The portal's language saved on the user's own User, as the desk's My Settings does, so Frappe speaks it to the
+	signed-in client everywhere: Moyasar's checkout, the page after paying, the alerts (CON-Q120, task CON-S027)."""
+	if lang not in SUPPORTED_LOCALES:
+		frappe.throw(_("Choose one of the site's languages."))
+	user = frappe.get_doc("User", frappe.session.user)
+	if user.language != lang:
+		user.language = lang
+		# Saved as a document: User.on_update clears the cached language Frappe reads (translate.get_user_lang)
+		user.save(ignore_permissions=True)
+	return {"language": lang}
 
 
 def get_addresses(producer: frappe._dict) -> list[dict]:

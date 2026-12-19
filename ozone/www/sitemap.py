@@ -5,8 +5,8 @@ import frappe
 from frappe.utils import get_url, nowdate
 from frappe.www import sitemap as frappe_sitemap
 
-from ozone.locales import SUPPORTED_LOCALES
-from ozone.www.frontend import alternates, localized_path, page_meta
+from ozone.locales import SUPPORTED_LOCALES, localized_path
+from ozone.www.frontend import alternates, page_meta
 
 no_cache = 1
 base_template_path = "www/sitemap.xml"

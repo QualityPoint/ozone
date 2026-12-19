@@ -70,11 +70,13 @@ import LanguageSwitcher from "@/components/layout/LanguageSwitcher.vue"
 import ThemeToggle from "@/components/layout/ThemeToggle.vue"
 import { useLocale } from "@/composables/useLocale"
 import { CHANGED } from "@/services/http"
+import { setLanguage } from "@/services/portal"
 import { useDashboardStore } from "@/stores/dashboard"
 import { useSessionStore } from "@/stores/session"
 import { useUserStore } from "@/stores/user"
+import type { LocaleCode } from "@/types"
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const { home } = useLocale()
 const session = useSessionStore()
 const { producer } = storeToRefs(useUserStore())
@@ -87,6 +89,16 @@ const reload = () => {
 	if (producer.value) dashboard.load()
 }
 watch([() => route.path, producer], reload, { immediate: true })
+
+// The language the producer reads the dashboard in, saved on their User so Frappe speaks it to them everywhere:
+// Moyasar's checkout, the page after paying, the alerts (CON-Q120). Best effort: the page works without it
+watch(
+	[locale, producer],
+	([lang]) => {
+		if (producer.value) setLanguage(lang as LocaleCode).catch(() => {})
+	},
+	{ immediate: true },
+)
 useEventListener(window, CHANGED, useDebounceFn(reload, 300))
 
 async function logOut() {

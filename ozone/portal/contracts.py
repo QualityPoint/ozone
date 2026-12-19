@@ -2,7 +2,8 @@
 submitted, and each request the team contracts straight away (its Service allows it), with the Service Contract that
 follows it ("being prepared" until the team issues one), and any other contract of its Customer. A contract still in
 Draft is the team's and isn't shown, nor is a cancelled one. A contract Awaiting Payment is paid by a bank transfer
-the client reports (CON-P009 rules 8 to 10, task CON-S019); paying online is CON-S027's."""
+the client reports (CON-P009 rules 8 to 10, task CON-S019), or online through a Moyasar checkout of a Payment Request
+against it (rule 11, task CON-S027), and the payer comes back to the Contracts page (return_page)."""
 
 import json
 
@@ -14,6 +15,11 @@ from naqel.utils.contract.payment import (
 	received_payment,
 	required_payment,
 	still_required,
+)
+from naqel.utils.contract.payment_request import (
+	PAYMENT_REQUEST,
+	can_give_checkout,
+	contract_payment_url,
 )
 from naqel.utils.contract.signature import (
 	can_sign,
@@ -32,9 +38,13 @@ from naqel.utils.service_term import (
 	has_end_date,
 )
 
+from ozone.locales import current_locale, localized_path
 from ozone.portal import own_doc, status_color
 from ozone.producer import owned_names
 
+CONTRACT = "Service Contract"
+# The dashboard's Contracts page (frontend/src/config/site.ts: dashboardPath and its "contracts" page)
+CONTRACTS_PAGE = "/dashboard/contracts"
 HIDDEN_STATUSES = ("Draft", "Cancelled")
 # Paid, waiting for the producer's signature (naqel's contract_status.get_submitted_status)
 UNSIGNED = "Unsigned"
@@ -220,10 +230,12 @@ def _contract(contract) -> dict:
 
 def _payment(contract) -> dict:
 	"""What the contract Awaiting Payment asks (Mockup 11 Boards 1 to 3): `{required, received, to_pay, currency,
-	bank, under_review, refused}`. `bank` is where to transfer (None: no transfer offered, rule 9); `under_review` the
-	reported transfer Accounts checks (rule 8), else `refused` the last one refused with its reason (rule 10)."""
+	bank, under_review, refused, can_pay_online}`. `bank` is where to transfer (None: no transfer offered, rule 9);
+	`under_review` the reported transfer Accounts checks (rule 8), else `refused` the last one refused with its reason
+	(rule 10). Only while Awaiting Payment: Pay Online pays the advance alone (CON-Q112)."""
 	review = transfer_under_review(contract.name)
 	return {
+		"can_pay_online": _can_pay_online(contract.name, review),
 		"required": required_payment(contract),
 		"received": received_payment(contract),
 		"to_pay": still_required(contract),
@@ -238,6 +250,39 @@ def _payment(contract) -> dict:
 		},
 		"refused": None if review else last_refusal(contract.name),
 	}
+
+
+def _can_pay_online(contract_name: str, review=None) -> bool:
+	"""Pay Online is offered while no reported transfer is under review, one payment at a time (CON-Q113), and when
+	naqel can give the contract a checkout (can_give_checkout: its company takes payments online, and no request part
+	paid at the desk stands in the way, CON-Q114)."""
+	return not review and can_give_checkout(contract_name)
+
+
+def pay_online(producer: frappe._dict, name: str) -> dict:
+	"""The Moyasar checkout of the producer's own contract Awaiting Payment (CON-P009 rule 11, task CON-S027):
+	`{url}`, naqel's contract_payment_url, a Payment Request against it submitted without an email. Refused unless
+	Pay Online is offered (_can_pay_online)."""
+	contract = _own_contract(producer, name)
+	if contract.status != AWAITING_PAYMENT or not _can_pay_online(
+		contract.name, transfer_under_review(contract.name)
+	):
+		frappe.throw(_("This contract can't be paid online now."), title=_("Not Available"))
+	url = contract_payment_url(contract.name)
+	# A gateway giving no checkout is misconfigured: refused, so the request rolls back with it
+	if not url:
+		frappe.throw(_("This contract can't be paid online now."), title=_("Not Available"))
+	return {"url": url}
+
+
+def return_page(reference_doctype: str, reference_name: str) -> str | None:
+	"""Moyasar's `moyasar_return_page` hook (task CON-S027, CON-Q115): the payer of a contract's Payment Request goes
+	back to the Contracts page, in this request's language; anything else isn't Ozone's (None)."""
+	if reference_doctype != PAYMENT_REQUEST:
+		return None
+	if frappe.db.get_value(PAYMENT_REQUEST, reference_name, "reference_doctype") != CONTRACT:
+		return None
+	return localized_path(CONTRACTS_PAGE, current_locale())
 
 
 def last_refusal(contract_name: str) -> dict | None:

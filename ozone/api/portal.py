@@ -45,6 +45,12 @@ def update_avatar(file_url: str | None = None) -> dict:
 	return profile.update_avatar(require_producer(), file_url)
 
 
+@frappe.whitelist(methods=["POST"])
+def set_language(lang: str) -> dict:
+	"""The portal's language, saved on the producer's User."""
+	return profile.set_language(require_producer(), lang)
+
+
 @frappe.whitelist(methods=["GET"])
 def get_establishment() -> dict:
 	return establishment.get_establishment(require_producer())
@@ -151,6 +157,12 @@ def report_transfer(name: str, number: str, date: str, amount: float, file_url: 
 	"""Report a bank transfer for a contract Awaiting Payment: its number, date and amount, and the receipt the
 	producer uploaded (its private File's URL); the contracts again."""
 	return contracts.report_transfer(require_producer(), name, number, date, amount, file_url)
+
+
+@frappe.whitelist(methods=["POST"])
+def pay_online(name: str) -> dict:
+	"""The Moyasar checkout of a contract Awaiting Payment, when Pay Online is offered: `{url}`."""
+	return contracts.pay_online(require_producer(), name)
 
 
 @frappe.whitelist(methods=["GET"])

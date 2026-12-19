@@ -184,6 +184,9 @@ doc_events = {
 	},
 }
 
+# After paying a contract online, the payer goes back to the Contracts page (Moyasar's hook; task CON-S027, CON-Q115)
+moyasar_return_page = ["ozone.portal.contracts.return_page"]
+
 # doc_events = {
 # 	"*": {
 # 		"on_update": "method",

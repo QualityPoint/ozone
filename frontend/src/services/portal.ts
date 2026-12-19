@@ -4,6 +4,7 @@
  */
 import type { Producer } from "@/services/auth"
 import { getMethod, postMethod } from "@/services/http"
+import type { LocaleCode } from "@/types"
 import type { DurationUom } from "@/utils/duration"
 
 export interface Overview {
@@ -500,6 +501,13 @@ export function updateAvatar(fileUrl: string | null): Promise<Profile> {
 	return postMethod(`${API}.update_avatar`, { file_url: fileUrl })
 }
 
+/** The portal's language, saved on the producer's User: Frappe speaks it to them everywhere (CON-Q120). */
+export function setLanguage(
+	lang: LocaleCode,
+): Promise<{ language: LocaleCode }> {
+	return postMethod(`${API}.set_language`, { lang }, { quiet: true })
+}
+
 export function getEstablishment(): Promise<Establishment> {
 	return getMethod(`${API}.get_establishment`)
 }
@@ -626,6 +634,8 @@ export interface ContractPayment {
 	under_review: ReportedTransfer | null
 	/** The last one refused, with Ozone's reason; none while one is under review. */
 	refused: (ReportedTransfer & { reason: string }) | null
+	/** Pay Online is offered: a checkout can be given and no transfer is under review (CON-S027). */
+	can_pay_online: boolean
 }
 
 /** The submitted quotations and the contracts that follow them (not Draft or Cancelled ones). */
@@ -684,6 +694,11 @@ export function reportTransfer(
 	transfer: { number: string; date: string; amount: number; file_url: string },
 ): Promise<ContractEntry[]> {
 	return postMethod(`${API}.report_transfer`, { name, ...transfer })
+}
+
+/** The Moyasar checkout of a contract Awaiting Payment, when Pay Online is offered: its address, on this site. */
+export function payOnline(name: string): Promise<{ url: string }> {
+	return postMethod(`${API}.pay_online`, { name })
 }
 
 /** The requests that have turned into a quotation, each with the quotations sent for it. */

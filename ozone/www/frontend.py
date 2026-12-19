@@ -2,7 +2,7 @@ import frappe
 import frappe.sessions
 from frappe.utils import get_build_version, get_url
 
-from ozone.locales import DEFAULT_LOCALE, SUPPORTED_LOCALES, shared_json
+from ozone.locales import DEFAULT_LOCALE, SUPPORTED_LOCALES, localized_path, shared_json
 from ozone.site_contact import site_contact
 
 no_cache = 1
@@ -20,13 +20,6 @@ def page_meta() -> dict:
 	"""{"paths": {page: base path}, "site": {language: name}, language: {page: {title, description}}}
 	(meta.json)."""
 	return shared_json("meta.json")
-
-
-def localized_path(path: str, lang: str) -> str:
-	"""A page's address in `lang` (the SPA's localePath): "/" → "/en", "/x" → "/en/x"."""
-	if lang == DEFAULT_LOCALE:
-		return path
-	return f"/{lang}" if path == "/" else f"/{lang}{path}"
 
 
 def resolve_page(path: str) -> tuple[str | None, str, str]:

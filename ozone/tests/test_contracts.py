@@ -1,6 +1,7 @@
-"""The producer's contracts and their payment by a reported bank transfer (CON-P009 rules 3, 8 to 10; task CON-S019):
-the payment panel's states, the report, the overview's next steps and the alerts. naqel's side (the draft Payment
-Entry, Refuse Transfer) is CON-S016's and tested there.
+"""The producer's contracts and their payment by a reported bank transfer (CON-P009 rules 3, 8 to 10; task CON-S019)
+or online (rule 11; task CON-S027): the payment panel's states, the report, Pay Online and the return from the
+checkout, the overview's next steps and the alerts. naqel's side (the draft Payment Entry, Refuse Transfer; the
+Payment Request and its checkout) is CON-S016's and CON-S026's, tested there.
 
 Contracts are naqel's bare rows of _Test Company (naqel/tests/contracts.py), awaiting an advance of 300 of 1,000; the
 company's default Bank Account is made here. The receipt is an external URL, so no file is written."""
@@ -12,12 +13,13 @@ from erpnext.accounts.doctype.account.test_account import create_account
 from frappe.utils import nowdate
 from naqel.tests.contracts import contract
 from naqel.tests.test_contract_payment import pay, submitted
+from naqel.tests.test_contract_payment_request import MODULE, PAYMENT_URL, gateway_account, request
 from naqel.utils.contract.transfer import pending_transfer, refuse_transfer
 
 from ozone import hooks
 from ozone.api import portal
 from ozone.notifications import contract_issued, payment_received, transfer_refused
-from ozone.portal.contracts import get_contracts, report_transfer
+from ozone.portal.contracts import get_contracts, pay_online, report_transfer, return_page
 from ozone.portal.overview import get_overview
 from ozone.tests.utils import PORTAL_USER, PortalTestCase
 
@@ -223,3 +225,103 @@ class TestContracts(PortalTestCase):
 		self.assertEqual(
 			tuple(frappe.allowed_http_methods_for_whitelisted_func[portal.report_transfer]), ("POST",)
 		)
+
+	# Pay Online (CON-P009 rule 11; task CON-S027)
+
+	def online(self):
+		"""_Test Company takes payments online: naqel's test gateway, its link and email patched (no network)."""
+		gateway_account()
+		for target, kwargs in (
+			(f"{MODULE}.PaymentRequest.send_email", {"return_value": None}),
+			(f"{MODULE}.PaymentRequest.get_payment_url", {"return_value": PAYMENT_URL}),
+			(f"{MODULE}._get_payment_gateway_controller", {}),
+		):
+			patcher = patch(target, **kwargs)
+			patcher.start()
+			self.addCleanup(patcher.stop)
+
+	def can_pay_online(self, name: str) -> bool:
+		return self.entry(name)["contract"]["payment"]["can_pay_online"]
+
+	def test_pay_online_gives_the_checkout_of_ones_own_contract(self):
+		# CON-P009 criterion 11, the portal's side: naqel's contract_payment_url, its submitted request (tested there)
+		self.online()
+		name = submitted()
+		self.assertTrue(self.can_pay_online(name))
+		self.as_portal_user()
+		self.assertEqual(pay_online(self.producer, name), {"url": PAYMENT_URL})
+		other = submitted(customer="_Test Customer 1", customer_name="_Test Customer 1")
+		with self.assertRaises(frappe.PermissionError):
+			pay_online(self.producer, other)
+
+	def test_a_gateway_giving_no_checkout_is_refused(self):
+		# A misconfigured gateway: the client stays on the page, told it can't be paid online
+		self.online()
+		name = submitted()
+		self.as_portal_user()
+		with (
+			patch("ozone.portal.contracts.contract_payment_url", return_value=None),
+			self.assertRaisesRegex(frappe.ValidationError, "can't be paid online now"),
+		):
+			pay_online(self.producer, name)
+
+	def test_no_pay_online_while_a_transfer_is_under_review(self):
+		# CON-Q113: one payment at a time; refused, the panel offers it again (Board 3)
+		self.online()
+		name = submitted()
+		self.report(name)
+		self.assertFalse(self.can_pay_online(name))
+		with self.assertRaisesRegex(frappe.ValidationError, "can't be paid online now"):
+			pay_online(self.producer, name)
+		refuse_transfer(pending_transfer(name), REASON)
+		self.assertTrue(self.can_pay_online(name))
+
+	def test_no_pay_online_without_online_payments(self):
+		# A company taking no payments online in the contract's currency
+		name = submitted(currency="EUR")
+		self.assertFalse(self.can_pay_online(name))
+		with self.assertRaisesRegex(frappe.ValidationError, "can't be paid online now"):
+			pay_online(self.producer, name)
+
+	def test_no_pay_online_once_the_desks_request_is_part_paid(self):
+		# CON-Q114: its link charges its whole amount, and it still asks what is left: no checkout to give
+		self.online()
+		name = submitted()
+		request(name).submit()
+		pay(name, 100)
+		self.assertFalse(self.can_pay_online(name))
+
+	def test_only_the_advance_is_paid_online(self):
+		# CON-Q112: once the advance is received the panel goes, Pay Online with it
+		self.online()
+		name = submitted()
+		pay(name, 300)
+		self.assertIsNone(self.entry(name)["contract"]["payment"])
+		with self.assertRaisesRegex(frappe.ValidationError, "can't be paid online now"):
+			pay_online(self.producer, name)
+
+	def test_the_payer_returns_to_the_contracts_page(self):
+		# CON-Q115: Moyasar's moyasar_return_page hook, in the request's language
+		name = submitted()
+		frappe.get_doc(
+			{
+				"doctype": "Payment Request",
+				"name": "_Test Ozone Pay Online",
+				"reference_doctype": "Service Contract",
+				"reference_name": name,
+			}
+		).db_insert()
+		with patch.object(frappe.local, "lang", "ar"):
+			self.assertEqual(return_page("Payment Request", "_Test Ozone Pay Online"), "/dashboard/contracts")
+		with patch.object(frappe.local, "lang", "en"):
+			self.assertEqual(
+				return_page("Payment Request", "_Test Ozone Pay Online"), "/en/dashboard/contracts"
+			)
+		self.assertIsNone(return_page("Service Contract", name))
+		self.assertIsNone(return_page("Payment Request", "no such request"))
+
+	def test_pay_online_is_a_post_and_the_return_page_is_hooked(self):
+		self.assertEqual(
+			tuple(frappe.allowed_http_methods_for_whitelisted_func[portal.pay_online]), ("POST",)
+		)
+		self.assertEqual(hooks.moyasar_return_page, ["ozone.portal.contracts.return_page"])

@@ -14,7 +14,7 @@ What the `ozone` Frappe app does for the website. The SPA itself is in
 | `ozone/api/` | Every whitelisted method, one module per area (`ozone.api.<area>.<method>`): thin, they call the modules below |
 | `ozone/site_contact.py` | Contact details and social links from Ozone Settings |
 | `ozone/auth.py` | `enabled_providers()`: the Social Login Keys that are enabled and fully configured |
-| `ozone/locales.py` | Shared: `shared_json` reads the SPA's `meta.json`; `SUPPORTED_LOCALES`, `DEFAULT_LOCALE` |
+| `ozone/locales.py` | Shared: `shared_json` reads the SPA's `meta.json`; `SUPPORTED_LOCALES`, `DEFAULT_LOCALE`; `localized_path` (a page's address in a language) and `current_locale` (the request's), for the SEO and the dashboard's return page after paying |
 | `ozone/tests/` | Python tests: `test_frontend.py` (addresses, SEO per language, the `/about` and `/contact` redirects, the sitemap), `test_auth.py` (the login endpoints, the `/login` route), `test_site_contact.py` (what the site shows) |
 | `ozone/ozone/doctype/` | `Ozone Settings` (with its validation tests) and its child tables `Localized Address`, `Social Media Link` |
 

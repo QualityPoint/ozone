@@ -3,9 +3,11 @@
        submitted, with the Service Contract that follows it ("being prepared" until the team issues it),
        and any other contract of the producer's Customer; a quotation's details open below it. Each contract
        opens as it prints (ContractDocument), and an issued one waiting for the producer's signature is
-       signed there. One Awaiting Payment shows what it asks (ContractPayment) and takes the report of a
-       bank transfer (TransferForm; CON-S019, Mockup 11). `?sign=<contract>` opens it to sign, and
-       `?pay=<contract>` opens its transfer form (the overview's next steps). -->
+       signed there. One Awaiting Payment shows what it asks (ContractPayment), is paid online through
+       Moyasar's checkout when offered (usePayOnline; CON-S027) and takes the report of a bank transfer
+       (TransferForm; CON-S019, Mockup 11). `?sign=<contract>` opens it to sign, and `?pay=<contract>`
+       lands on its payment panel when Pay online is offered, else opens its transfer form (the
+       overview's next steps, CON-Q117). -->
   <section>
     <DashboardHeading :eyebrow="t('dashboard.nav.groups.operations')" :title="t('dashboard.nav.contracts')" :intro="t('dashboard.contracts.intro')" />
     <p
@@ -24,8 +26,18 @@
     </p>
 
     <ul v-else class="mt-8 space-y-3">
-      <li v-for="entry in entries" :key="entry.quotation ?? entry.contract?.name" class="dash-rise">
-        <BaseCard class="p-5">
+      <li
+        v-for="entry in entries"
+        :id="entry.contract ? `contract-${entry.contract.name}` : undefined"
+        :key="entry.quotation ?? entry.contract?.name"
+        class="dash-rise"
+      >
+        <BaseCard
+          :class="[
+            'p-5 transition',
+            landed && landed === entry.contract?.name && 'ring-2 ring-brand-leaf ring-offset-2 ring-offset-site-bg',
+          ]"
+        >
           <div class="flex flex-wrap items-start justify-between gap-4">
             <div class="flex min-w-0 gap-4">
               <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-site-hover text-brand-green dark:text-brand-leaf">
@@ -59,8 +71,17 @@
           <!-- What it asks to be paid before it takes effect -->
           <ContractPayment v-if="entry.contract?.payment" :payment="entry.contract.payment" />
 
-          <!-- The contract itself: report a transfer, read it, and sign it once Ozone's team issues it -->
+          <!-- The contract itself: pay it online or report a transfer, read it, and sign it once issued -->
           <div v-if="entry.contract" class="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
+            <BaseButton
+              v-if="canPayOnline(entry.contract.payment)"
+              :disabled="paying === entry.contract.name"
+              :aria-busy="paying === entry.contract.name"
+              @click="pay(entry.contract.name)"
+            >
+              <LucideCreditCard class="size-4" aria-hidden="true" />
+              {{ t("dashboard.contracts.payment.payOnline") }}
+            </BaseButton>
             <BaseButton
               v-if="entry.contract.payment && canReport(entry.contract.payment)"
               variant="outline"
@@ -70,7 +91,11 @@
               <LucideLandmark class="size-4" aria-hidden="true" />
               {{ t("dashboard.contracts.payment.report") }}
             </BaseButton>
-            <BaseButton v-if="entry.contract.can_sign" @click="reading = entry.contract">
+            <BaseButton
+              v-if="entry.contract.can_sign"
+              :variant="canPayOnline(entry.contract.payment) ? 'outline' : 'primary'"
+              @click="reading = entry.contract"
+            >
               <LucidePenLine class="size-4" aria-hidden="true" />
               {{ t("dashboard.contracts.sign.action") }}
             </BaseButton>
@@ -92,6 +117,9 @@
               <template v-if="entry.contract.signed.signed_on">· <span dir="ltr">{{ formatDateTime(entry.contract.signed.signed_on, locale as LocaleCode) }}</span></template>
             </span>
           </div>
+          <BaseNotice v-if="failed_payment === entry.contract?.name" kind="error" class="mt-4">
+            {{ t("dashboard.contracts.payment.payFailed") }}
+          </BaseNotice>
           <BaseNotice v-if="entry.contract?.payment_received" kind="success" class="mt-4">
             {{ t("dashboard.contracts.payment.receivedNotice") }}
           </BaseNotice>
@@ -132,10 +160,11 @@
 </template>
 
 <script lang="ts" setup>
-import { computed, onMounted, reactive, ref } from "vue"
+import { computed, nextTick, onMounted, reactive, ref } from "vue"
 import { useI18n } from "vue-i18n"
 import { useRoute } from "vue-router"
 import LucideBadgeCheck from "~icons/lucide/badge-check"
+import LucideCreditCard from "~icons/lucide/credit-card"
 import LucideFileText from "~icons/lucide/file-text"
 import LucideHandshake from "~icons/lucide/handshake"
 import LucideHourglass from "~icons/lucide/hourglass"
@@ -151,6 +180,11 @@ import ContractPayment from "@/components/dashboard/ContractPayment.vue"
 import DashboardHeading from "@/components/dashboard/DashboardHeading.vue"
 import QuotationPanel from "@/components/dashboard/QuotationPanel.vue"
 import TransferForm from "@/components/dashboard/TransferForm.vue"
+import {
+	canPayOnline,
+	payLanding,
+	usePayOnline,
+} from "@/composables/usePayOnline"
 import { canReport } from "@/composables/useTransferReport"
 import { dashboardPath, localePath } from "@/config/site"
 import { type ContractEntry, getContracts } from "@/services/portal"
@@ -168,6 +202,10 @@ const reading = ref<Contract | null>(null)
 const justSigned = ref(false)
 // The contract whose bank transfer is being reported
 const reporting = ref<string | null>(null)
+// The contract the overview's pay step landed on, its panel highlighted
+const landed = ref<string | null>(null)
+// Pay Online: the checkout being opened, or the contract whose checkout couldn't be
+const { paying, failed: failed_payment, pay } = usePayOnline()
 const route = useRoute()
 const quotationsLink = computed(() =>
 	localePath(`${dashboardPath}/quotations`, locale.value as LocaleCode),
@@ -180,19 +218,26 @@ onMounted(async () => {
 		failed.value = true
 		return
 	}
-	// The overview's next steps: the contract to sign opens at once, or the transfer to report
-	const name = route.query.sign
-	reading.value =
-		entries.value.find(
-			(entry) => entry.contract?.name === name && entry.contract.can_sign,
-		)?.contract ?? null
-	const pay = entries.value.find(
-		(entry) =>
-			entry.contract?.name === route.query.pay &&
-			entry.contract.payment &&
-			canReport(entry.contract.payment),
-	)
-	reporting.value = pay?.contract?.name ?? null
+	// The overview's next steps: the contract to sign opens at once; the one to pay lands on its payment panel
+	// when Pay online is offered, else opens its transfer form (CON-Q117)
+	// Matched on a contract only: an entry still being prepared has none, and its undefined name must not match an
+	// absent query
+	const contractNamed = (query: unknown) =>
+		query
+			? entries.value?.find((entry) => entry.contract?.name === query)?.contract
+			: undefined
+	const toSign = contractNamed(route.query.sign)
+	reading.value = toSign?.can_sign ? toSign : null
+	const toPay = contractNamed(route.query.pay)
+	const landing = payLanding(toPay?.payment)
+	if (toPay && landing === "form") reporting.value = toPay.name
+	if (toPay && landing === "panel") {
+		landed.value = toPay.name
+		await nextTick()
+		document
+			.getElementById(`contract-${toPay.name}`)
+			?.scrollIntoView({ block: "center", behavior: "smooth" })
+	}
 })
 
 /** Reported: the contracts as they now are, the transfer under review. */

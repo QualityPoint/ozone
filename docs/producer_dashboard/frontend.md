@@ -28,7 +28,8 @@ page opens (`.dash-rise` in `assets/styles/components.css`: movement only, never
 The overview (`get_overview`, kept in `stores/dashboard.ts`) is organised around what the producer does next:
 
 - **the next step**, beside the title: the most pressing of `next_steps` (a contract to pay, with what is still to
-  pay, opening its transfer form; a bank transfer under review; a contract to sign, opening it; a quotation to answer;
+  pay, landing on its payment panel, or on its transfer form when it can't be paid online; a bank transfer under
+  review; a contract to sign, opening it; a quotation to answer;
   a clarification to give; a draft to send; a first facility or request), or "up to date";
 - **the journey**: Facility → Request → Quotation → Contract, each card counting up to its page's count, with its
   latest record and status, and opening its page (`JourneyStage.vue`);

@@ -25,6 +25,7 @@ functions and hooks below, and never edits naqel's code. The producer dashboard'
 | `naqel.utils.contract.contract_status.AWAITING_PAYMENT` | `portal/contracts.py`, `notifications.py` | A contract issued and waiting for its required payment (CON-S019) |
 | `naqel.utils.contract.payment`: `required_payment`, `received_payment`, `still_required` | `portal/contracts.py` | What a contract Awaiting Payment asks, has received and still asks (CON-S019) |
 | `naqel.utils.contract.transfer`: `bank_details`, `transfer_under_review`, `report_transfer`, `REPORTED` | `portal/contracts.py`, `notifications.py` | Where to transfer, the reported transfer under review, the client's report, and the mark of a reported draft (CON-P009 rules 8–10) |
+| `naqel.utils.contract.payment_request`: `can_give_checkout`, `contract_payment_url`, `PAYMENT_REQUEST` | `portal/contracts.py` | Whether a contract can be paid online now, and its Moyasar checkout (CON-P009 rule 11, task CON-S027) |
 
 The dotted `naqel...` paths are the DocType modules under `naqel/naqel_contracting/doctype/`,
 `naqel/naqel_calculator/doctype/` and `naqel/naqel/doctype/`.
@@ -38,6 +39,7 @@ The dotted `naqel...` paths are the DocType modules under `naqel/naqel_contracti
 | `doc_events` `on_update` | Service Request | `ozone.notifications.clarification_asked` |
 | `doc_events` `on_submit` | Service Contract | `ozone.notifications.contract_issued` |
 | `doc_events` `on_submit`, `on_trash` | Payment Entry (ERPNext's, referencing naqel's Service Contract) | `ozone.notifications.payment_received`, `ozone.notifications.transfer_refused` (naqel's `refuse_transfer` deletes the reported draft with `flags.refusal_reason`) |
+| `moyasar_return_page` (the moyasar app's hook) | A paid checkout of a Payment Request against a Service Contract | `ozone.portal.contracts.return_page`: the Contracts page in the payer's language (task CON-S027) |
 
 ## Records
 

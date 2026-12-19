@@ -284,6 +284,9 @@ export default {
 			reason: "Ozone's reason",
 			receivedNotice:
 				"Your payment is received: your contract takes effect once you sign it.",
+			payOnline: "Pay online",
+			payFailed:
+				"The payment page couldn't be opened. Try again, or report a bank transfer.",
 		},
 	},
 	quotations: {

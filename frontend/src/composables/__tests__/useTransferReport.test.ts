@@ -20,6 +20,7 @@ function payment(fields: Partial<ContractPayment> = {}): ContractPayment {
 		bank: BANK,
 		under_review: null,
 		refused: null,
+		can_pay_online: false,
 		...fields,
 	}
 }

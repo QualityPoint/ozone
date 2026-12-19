@@ -15,6 +15,19 @@ SUPPORTED_LOCALES = ("ar", "en")
 DEFAULT_LOCALE = SUPPORTED_LOCALES[0]
 
 
+def localized_path(path: str, lang: str) -> str:
+	"""A page's address in `lang` (the SPA's localePath): "/" → "/en", "/x" → "/en/x"."""
+	if lang == DEFAULT_LOCALE:
+		return path
+	return f"/{lang}" if path == "/" else f"/{lang}{path}"
+
+
+def current_locale() -> str:
+	"""This request's language when the site has it (frappe.local.lang), else the default."""
+	lang = (frappe.local.lang or "").split("-")[0]
+	return lang if lang in SUPPORTED_LOCALES else DEFAULT_LOCALE
+
+
 @lru_cache
 def shared_json(name: str) -> dict:
 	"""One of the SPA's JSON files ("meta.json"…), read once per process."""

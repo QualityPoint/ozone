@@ -105,10 +105,14 @@ export async function getMethod<T>(
  */
 export const CHANGED = "ozone:changed"
 
-/** POST JSON to a method (with the CSRF header); resolves to its `message`. */
+/**
+ * POST JSON to a method (with the CSRF header); resolves to its `message`. `quiet`: a change no summary shows (the
+ * user's language), so CHANGED isn't raised.
+ */
 export async function postMethod<T>(
 	method: string,
 	args: Record<string, unknown> = {},
+	{ quiet = false }: { quiet?: boolean } = {},
 ): Promise<T> {
 	const response = await fetch(`/api/method/${method}`, {
 		method: "POST",
@@ -120,7 +124,8 @@ export async function postMethod<T>(
 		body: JSON.stringify(withLang(args)),
 	})
 	const message = await result<T>(response)
-	if (typeof window !== "undefined") window.dispatchEvent(new Event(CHANGED))
+	if (!quiet && typeof window !== "undefined")
+		window.dispatchEvent(new Event(CHANGED))
 	return message
 }
 
