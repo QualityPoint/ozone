@@ -20,6 +20,7 @@ cd frontend && yarn type-check && npx biome check . && yarn test:run
 | `ozone/tests/test_quotations.py` | An Open or Revised quotation accepted, sent back for a revision with what to change, or rejected with its reason (one comment each, a rejection's request Withdrawn); no message, past its Valid Till or another answer refused; the reason shown, the producer's or recorded on its behalf, read from naqel's Rejection Reason whatever the comments say; Rejected and Expired quotations still listed; the alert on Revised; the overview's step only within the Valid Till; a thread comment's plain text keeping its lines |
 | `ozone/tests/test_facilities.py` | A facility saves as one site with its address document (no tree fields, even when sent); one without it is refused while Naqel Settings requires it, and may wait while not; another user's file is refused; the form's rules come from Naqel Settings; a request carries no annexes (CON-S025) |
 | `ozone/tests/test_contracts.py` | A contract's entry carries no payment; a draft isn't listed, whatever its Service requires; the overview's contract step is to sign, never to pay; only the issued alert is hooked, and it alerts the producer (CON-S024) |
+| `ozone/tests/test_views.py` | A grid until chosen; a choice is one page's and one user's; an unknown page or view refused; `save_view` POST only (CON-S033) |
 
 They work on naqel's bare CRM rows (`naqel/tests/crm.py`) for a producer of its `_Test Customer`
 (`ozone/tests/utils.py`), each test rolled back. hawya's `test_producer` and `test_portal_*` are not ported yet.

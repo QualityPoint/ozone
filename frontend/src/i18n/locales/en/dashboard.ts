@@ -513,6 +513,13 @@ export default {
 		raiseNew: "raise a new request",
 		fullStop: ".",
 		comments: "Comments",
+		answerOzone: "Answer Ozone",
+		columns: {
+			request: "Request",
+			requested: "Requested on",
+			status: "Status",
+			actions: "Actions",
+		},
 		/** A request that moved on: read only, opening what it became (CON-P021 rule 2, Mockup 14 Boards 1-3). */
 		moved: {
 			readOnly: "Read only",

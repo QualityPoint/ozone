@@ -40,6 +40,8 @@
 					</span>
 					<div class="min-w-0 break-words">
 						<slot name="title" />
+						<!-- A row with a status says the rest under its title (Mockup 14 Board 4) -->
+						<slot v-if="view === 'list' && $slots.badge" name="third" />
 					</div>
 				</div>
 				<div class="min-w-0"><slot name="extra" /></div>

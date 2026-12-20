@@ -494,6 +494,13 @@ export default {
 		raiseNew: "ارفع طلبًا جديدًا",
 		fullStop: ".",
 		comments: "التعليقات",
+		answerOzone: "الرد على أوزون",
+		columns: {
+			request: "الطلب",
+			requested: "تاريخ الطلب",
+			status: "الحالة",
+			actions: "الإجراءات",
+		},
 		/** A request that moved on: read only, opening what it became (CON-P021 rule 2, Mockup 14 Boards 1-3, 6). */
 		moved: {
 			readOnly: "للقراءة فقط",

@@ -346,6 +346,7 @@
 			</div>
 		</BaseCard>
 
+		<!-- The filters, with the grid or list switch at their end (Mockup 14 Board 1) -->
 		<div
 			v-if="requests && options && (requests.length || filtered)"
 			class="mt-8 flex flex-wrap items-end gap-3"
@@ -368,61 +369,78 @@
 				:options="withAll(options.statuses)"
 				class="min-w-44 flex-1"
 			/>
+			<ViewSwitch class="ms-auto" :view="view" @choose="choose" />
 		</div>
 		<p v-if="requests && !requests.length && !editing" class="mt-8 text-site-muted">
 			{{ t("dashboard.requests.none") }}
 		</p>
-		<ul class="mt-6 space-y-3">
-			<li v-for="request in requests" :key="request.name" class="dash-rise">
-				<BaseCard
-					:class="[
-						'p-5',
-						request.status === 'Require Clarification'
-							? 'ring-2 ring-brand-red/60'
-							: '',
-					]"
-				>
-					<div class="flex flex-wrap items-start justify-between gap-4">
-						<div class="flex min-w-0 gap-4">
-							<span
-								class="grid size-11 shrink-0 place-items-center rounded-xl bg-site-hover text-brand-green dark:text-brand-leaf"
-							>
-								<LucideClipboardList class="size-5" aria-hidden="true" />
-							</span>
-							<div class="min-w-0">
-								<p class="font-extrabold text-site-heading">
-									{{ request.service_title }}
-								</p>
-								<p class="mt-0.5 text-caption text-site-muted">
-									{{ request.facility_title }} ·
-									<span dir="ltr">{{ request.name }}</span>
-								</p>
-								<p class="mt-1 text-caption text-site-muted">
-									{{ t("dashboard.requests.created") }}:
-									{{ formatDate(request.creation) }}
-								</p>
-							</div>
-						</div>
-						<span
-							:class="[
-								'rounded-full px-3 py-1 text-caption font-bold',
-								statusBadge(request.status_color),
-							]"
-							>{{ request.status_label }}</span
-						>
-					</div>
+		<RecordList
+			v-if="requests?.length"
+			class="mt-6"
+			:view="view"
+			:columns="[
+				t('dashboard.requests.columns.request'),
+				t('dashboard.requests.columns.requested'),
+				t('dashboard.requests.columns.status'),
+				t('dashboard.requests.columns.actions'),
+			]"
+		>
+			<RecordCard
+				v-for="request in requests"
+				:key="request.name"
+				:view="view"
+				height="h-[21rem]"
+				:expanded="isExpanded(request)"
+				:muted="request.read_only"
+				:highlight="
+					request.status === 'Require Clarification'
+						? 'ring-2 ring-brand-red/60'
+						: ''
+				"
+			>
+				<template #icon
+					><LucideClipboardList class="size-5" aria-hidden="true"
+				/></template>
+				<template #title>
+					<p class="line-clamp-2 font-extrabold text-site-heading">
+						{{ request.service_title }}
+					</p>
+					<p class="mt-0.5 text-caption text-site-muted">
+						{{ request.facility_title }} ·
+						<span dir="ltr" class="whitespace-nowrap">{{ request.name }}</span>
+					</p>
+				</template>
+				<template #extra>
+					<p class="text-caption text-site-muted">
+						<template v-if="view === 'grid'"
+							>{{ t("dashboard.requests.created") }}: </template
+						>{{ formatDate(request.creation) }}
+					</p>
+				</template>
+				<template #badge>
+					<span
+						:class="[
+							'rounded-full px-3 py-1 text-caption font-bold',
+							statusBadge(request.status_color),
+						]"
+						>{{ request.status_label }}</span
+					>
+				</template>
 
 					<p
-						v-if="request.status === 'Require Clarification'"
+						v-if="
+							request.status === 'Require Clarification' && threadOpen(request)
+						"
 						class="mt-3 text-caption font-bold text-brand-red dark:text-brand-red-300"
 					>
 						{{ t("dashboard.requests.clarify") }}
 					</p>
 
 					<!-- A Withdrawn or Rejected request's reason: naqel's Status Reason, whose it is told by the status -->
-					<template v-if="request.status_reason">
+					<!-- Cut to two lines on the card, whole once it is opened (Mockup 14 Board 2) -->
+					<template v-if="request.status_reason" #third>
 						<div
-							class="mt-3 rounded-xl border-s-4 border-brand-red/70 bg-site-tint px-4 py-3 text-body text-site-text"
+							class="mt-1 rounded-xl border-s-4 border-brand-red/70 bg-site-tint px-3 py-2 text-caption text-site-text"
 						>
 							<b class="block text-label text-site-muted">{{
 								request.status === "Withdrawn"
@@ -430,12 +448,20 @@
 									: t("dashboard.requests.rejectedByTeam")
 							}}</b>
 							<!-- Written in either language: it keeps its own direction -->
-							<p class="whitespace-pre-line" dir="auto">{{ request.status_reason }}</p>
+							<p
+								:class="isExpanded(request) ? 'whitespace-pre-line' : 'line-clamp-2'"
+								dir="auto"
+							>
+								{{ request.status_reason }}
+							</p>
 						</div>
 					</template>
 					<p
-						v-if="request.status === 'Withdrawn' || request.status === 'Rejected'"
-						class="mt-2 text-caption text-site-muted"
+						v-if="
+							isExpanded(request) &&
+							(request.status === 'Withdrawn' || request.status === 'Rejected')
+						"
+						class="mt-3 text-caption text-site-muted"
 					>
 						{{ t("dashboard.requests.final") }}
 						<button
@@ -501,91 +527,112 @@
 						</div>
 					</div>
 
-					<!-- Moved on, or ended through its quotation: read only, opening what it became; Details opens it
-               (Mockup 14 Boards 1, 3; CON-P021 rule 2, CON-Q136) -->
+					<!-- Moved on, or ended through its quotation: read only; Details opens it (Mockup 14 Boards 1, 3;
+               CON-P021 rule 2, CON-Q136) -->
 					<template v-else-if="request.read_only">
 						<MovedOnRequest v-if="threads[request.name]" :name="request.name" />
-						<div class="mt-4 flex flex-wrap items-center gap-2">
-							<span class="inline-flex items-center gap-1 text-label font-bold text-site-muted">
-								<LucideLock class="size-3.5" aria-hidden="true" />
-								{{ t("dashboard.requests.moved.readOnly") }}
-							</span>
-							<RouterLink
-								v-if="request.became"
-								:to="becameLink(request.became, locale as LocaleCode)"
-								:class="[
-									rowButton,
-									'border-2 border-site-line text-site-heading hover:bg-site-hover',
-								]"
-							>
-								{{ t(becameLabel(request.became)) }}
-								<span dir="ltr">{{ request.became.name }}</span>
-								<LucideArrowRight class="size-3.5 rtl:-scale-x-100" aria-hidden="true" />
-							</RouterLink>
-							<button
-								type="button"
-								:class="[
-									rowButton,
-									'border-2 border-site-line text-site-heading hover:bg-site-hover',
-								]"
-								:aria-expanded="Boolean(threads[request.name])"
-								@click="threads[request.name] = !threads[request.name]"
-							>
-								{{ t("dashboard.requests.moved.details") }}
-							</button>
-						</div>
 					</template>
-					<!-- Sent: its comments with Ozone's team, open while the team waits for an answer, where the
-               clarification is sent, a note optional (CON-P004 rule 4) -->
-					<template v-else>
-						<CommentThread
-							v-if="threadOpen(request)"
-							:load="() => getServiceRequest(request.name)"
-							:send="(text, files) => clarify(request, text, files)"
-							:send-label="t('dashboard.requests.sendClarification')"
-							:label="t('dashboard.requests.answerOptional')"
-							optional
-						/>
-						<!-- Changed while Open, Require Clarification or Clarified (naqel's EDITABLE; Mockup 16 Board 2) -->
-						<div class="mt-4 flex flex-wrap items-center gap-2">
-							<button
-								v-if="request.can_edit"
-								type="button"
-								:class="[
-									rowButton,
-									'border-2 border-site-line text-site-heading hover:bg-site-hover',
-								]"
-								:disabled="busyRow === request.name || editing"
-								@click="edit(request.name)"
-							>
-								<LucidePencil class="size-3.5" aria-hidden="true" />
-								{{ t("dashboard.requests.change") }}
-							</button>
-							<button
-								type="button"
-								:class="[
-									rowButton,
-									'border-2 border-site-line text-site-heading hover:bg-site-hover',
-								]"
-								:aria-expanded="threadOpen(request)"
-								@click="threads[request.name] = !threadOpen(request)"
-							>
-								<LucideMessageSquare class="size-3.5" aria-hidden="true" />
-								{{ t("dashboard.requests.comments") }}
-							</button>
-							<button
-								v-if="request.can_withdraw"
-								type="button"
-								:class="[rowButton, withdrawButton]"
-								@click="startWithdraw(request.name)"
-							>
-								{{ t("dashboard.requests.withdraw") }}
-							</button>
-						</div>
+					<!-- Sent: its comments with Ozone's team, where the clarification is sent, a note optional
+               (CON-P004 rule 4) -->
+					<CommentThread
+						v-else-if="threadOpen(request)"
+						:load="() => getServiceRequest(request.name)"
+						:send="(text, files) => clarify(request, text, files)"
+						:send-label="t('dashboard.requests.sendClarification')"
+						:label="t('dashboard.requests.answerOptional')"
+						optional
+					/>
+
+				<template #actions>
+					<template v-if="request.read_only">
+						<span
+							class="inline-flex items-center gap-1 text-label font-bold text-site-muted"
+						>
+							<LucideLock class="size-3.5" aria-hidden="true" />
+							{{ t("dashboard.requests.moved.readOnly") }}
+						</span>
+						<RouterLink
+							v-if="request.became"
+							:to="becameLink(request.became, locale as LocaleCode)"
+							:class="outlineButton"
+						>
+							{{ t(becameLabel(request.became)) }}
+							<span dir="ltr">{{ request.became.name }}</span>
+							<LucideArrowRight
+								class="size-3.5 rtl:-scale-x-100"
+								aria-hidden="true"
+							/>
+						</RouterLink>
+						<button
+							type="button"
+							:class="outlineButton"
+							:aria-expanded="threadOpen(request)"
+							@click="threads[request.name] = !threadOpen(request)"
+						>
+							{{ t("dashboard.requests.moved.details") }}
+						</button>
 					</template>
-				</BaseCard>
-			</li>
-		</ul>
+					<template v-else-if="withdrawing !== request.name">
+						<!-- The team waits for an answer: the thread opens with its answer box, and Change with it
+                 (Mockups 14 Board 2, 16 Board 2) -->
+						<button
+							v-if="request.status === 'Require Clarification'"
+							type="button"
+							:class="primaryButton"
+							:aria-expanded="threadOpen(request)"
+							@click="threads[request.name] = !threadOpen(request)"
+						>
+							<LucideMessageSquare class="size-3.5" aria-hidden="true" />
+							{{ t("dashboard.requests.answerOzone") }}
+						</button>
+						<!-- Changed while Open, Require Clarification or Clarified (naqel's EDITABLE) -->
+						<button
+							v-if="
+								request.can_edit &&
+								(request.status !== 'Require Clarification' ||
+									threadOpen(request))
+							"
+							type="button"
+							:class="outlineButton"
+							:disabled="busyRow === request.name || editing"
+							@click="edit(request.name)"
+						>
+							<LucidePencil class="size-3.5" aria-hidden="true" />
+							{{ t("dashboard.requests.change") }}
+						</button>
+						<button
+							v-if="request.status !== 'Require Clarification'"
+							type="button"
+							:class="outlineButton"
+							:aria-expanded="threadOpen(request)"
+							@click="threads[request.name] = !threadOpen(request)"
+						>
+							<LucideMessageSquare class="size-3.5" aria-hidden="true" />
+							{{ t("dashboard.requests.comments") }}
+						</button>
+						<button
+							v-if="request.can_withdraw"
+							type="button"
+							:class="[rowButton, withdrawButton]"
+							@click="startWithdraw(request.name)"
+						>
+							{{ t("dashboard.requests.withdraw") }}
+						</button>
+						<button
+							v-if="
+								request.status === 'Withdrawn' || request.status === 'Rejected'
+							"
+							type="button"
+							:class="outlineButton"
+							@click="raiseAgain(request.facility)"
+						>
+							<LucidePlus class="size-3.5" aria-hidden="true" />
+							{{ t("dashboard.requests.add") }}
+						</button>
+					</template>
+				</template>
+			</RecordCard>
+		</RecordList>
 	</section>
 </template>
 
@@ -612,7 +659,16 @@ import CommentThread from "@/components/dashboard/CommentThread.vue"
 import DashboardHeading from "@/components/dashboard/DashboardHeading.vue"
 import FileField from "@/components/dashboard/FileField.vue"
 import MovedOnRequest from "@/components/dashboard/MovedOnRequest.vue"
+import RecordCard from "@/components/dashboard/RecordCard.vue"
+import RecordList from "@/components/dashboard/RecordList.vue"
+import ViewSwitch from "@/components/dashboard/ViewSwitch.vue"
+import {
+	outlineButton,
+	primaryButton,
+	rowButton,
+} from "@/components/dashboard/rowButtons"
 import { refusal, useFormSubmit } from "@/composables/useFormSubmit"
+import { useRecordView } from "@/composables/useRecordView"
 import { dashboardPath, localePath } from "@/config/site"
 import {
 	type Option,
@@ -637,6 +693,7 @@ import { statusBadge } from "@/utils/status"
 
 const { t, locale } = useI18n()
 const route = useRoute()
+const { view, choose } = useRecordView("requests")
 
 const requests = ref<ServiceRequest[] | null>(null)
 const options = ref<RequestOptions | null>(null)
@@ -686,13 +743,18 @@ watch(filters, async () => {
 	}
 })
 
-const rowButton =
-	"inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-label font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-leaf disabled:opacity-60"
-
-// A sent request's comments: shown while Ozone's team waits for an answer, else when opened.
+// A request opened: its comments with Ozone's team, or for one that moved on, its details.
 const threads = reactive<Record<string, boolean>>({})
 function threadOpen(request: ServiceRequest): boolean {
-	return threads[request.name] ?? request.status === "Require Clarification"
+	return Boolean(threads[request.name])
+}
+/** Whether a request takes a row of its own: something is open or said below it. */
+function isExpanded(request: ServiceRequest): boolean {
+	return (
+		threadOpen(request) ||
+		withdrawing.value === request.name ||
+		Boolean(rowError[request.name])
+	)
 }
 
 /** The producer's answer to the team's clarification, a note optional: the request is Clarified at once (the team

@@ -25,6 +25,10 @@ The dashboard wears the website's identity (docs/frontend/branding.md): every pa
 menu group; the producer's stage on the overview), the title and intro. Panels and list cards rise into place as a
 page opens (`.dash-rise` in `assets/styles/components.css`: movement only, never hidden, none with reduced motion).
 
+The Requests, Quotations, Contracts and Facilities pages show their records in a grid or a list (CON-P021 rules
+5-8): a switch at the end of the filter bar, or in the title panel where there is none. A grid until the user
+chooses; the choice is kept per user and page on the server ([api.md](api.md), `save_view`).
+
 The overview (`get_overview`, kept in `stores/dashboard.ts`) is organised around what the producer does next:
 
 - **the next step**, beside the title: the most pressing of `next_steps` (a contract to pay, with what is still to
