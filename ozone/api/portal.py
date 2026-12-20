@@ -8,6 +8,7 @@ from ozone.portal import (
 	contracts,
 	establishment,
 	facilities,
+	filters,
 	notifications,
 	overview,
 	profile,
@@ -31,6 +32,12 @@ def save_view(page: str, view: str) -> dict:
 	"""Grid or list, for one of the record pages (CON-P021)."""
 	require_producer()
 	return views.save_view(page, view)
+
+
+@frappe.whitelist(methods=["GET"])
+def get_filter_options() -> dict:
+	"""The facilities and statuses the record pages filter by (CON-P021 rule 4)."""
+	return filters.get_filter_options(require_producer())
 
 
 @frappe.whitelist(methods=["GET"])

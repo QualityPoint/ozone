@@ -8,6 +8,8 @@ export default {
 	separator: ", ",
 	/** The record pages' grid or list switch (ViewSwitch.vue). */
 	view: { label: "View", grid: "Grid", list: "List" },
+	/** A record page whose filters match nothing (NoMatches.vue). */
+	filters: { none: "Nothing matches these filters.", clear: "Clear filters" },
 	loadFailed: "The data couldn't be loaded. Refresh the page and try again.",
 	errors: {
 		notPermitted: "You don't have access to this record.",

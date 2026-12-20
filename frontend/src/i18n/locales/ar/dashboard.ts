@@ -8,6 +8,8 @@ export default {
 	separator: "، ",
 	/** The record pages' grid or list switch (ViewSwitch.vue). */
 	view: { label: "طريقة العرض", grid: "شبكة", list: "قائمة" },
+	/** A record page whose filters match nothing (NoMatches.vue). */
+	filters: { none: "لا توجد نتائج مطابقة لهذه التصفية.", clear: "مسح التصفية" },
 	loadFailed: "تعذّر تحميل البيانات. حدّث الصفحة وحاول مرة أخرى.",
 	errors: {
 		notPermitted: "لا تملك صلاحية على هذا السجل.",

@@ -54,6 +54,7 @@ from ozone.portal.facilities import (
 	_document_types,
 	document,
 )
+from ozone.portal.filters import facility_options, status_options
 from ozone.producer import main_party, owned_names
 
 REQUEST_FIELDS = (
@@ -125,21 +126,9 @@ def get_request_options(producer: frappe._dict) -> dict:
 				"Waste Service", fields=["name", "service_name", "image"], order_by="service_name"
 			)
 		],
-		"facilities": [
-			{"value": row.name, "label": row.facility_name}
-			for row in frappe.get_all(
-				"Facility",
-				filters={"name": ["in", owned_names("Facility", producer) or [""]]},
-				fields=["name", "facility_name"],
-				order_by="facility_name",
-			)
-		],
-		"statuses": [
-			{"value": status, "label": _(status)}
-			# Every status a request can have, those that moved on too (CON-P021 rule 4)
-			for status in statuses
-			if status
-		],
+		"facilities": facility_options(producer),
+		# Every status a request can have, those that moved on too (CON-P021 rule 4)
+		"statuses": status_options(status for status in statuses if status),
 	}
 
 

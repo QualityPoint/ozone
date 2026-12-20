@@ -589,6 +589,17 @@ export function getRequestOptions(): Promise<RequestOptions> {
 	return getMethod(`${API}.get_request_options`)
 }
 
+/** What the Quotations and Contracts pages filter by (ozone/portal/filters.py), labels translated. */
+export interface FilterOptions {
+	facilities: Option[]
+	quotation_statuses: Option[]
+	contract_statuses: Option[]
+}
+
+export function getFilterOptions(): Promise<FilterOptions> {
+	return getMethod(`${API}.get_filter_options`)
+}
+
 /** `name`: the request being changed (it doesn't count as the facility's open request for the service). */
 export function getRequestForm(
 	facility: string,
@@ -642,6 +653,8 @@ export function getFacilityActivity(
 export interface ContractEntry {
 	quotation: string | null
 	service_title: string
+	/** Empty for a contract that follows no quotation or request. */
+	facility: string
 	facility_title: string
 	amount: number
 	currency: string

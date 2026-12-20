@@ -1,8 +1,8 @@
 <template>
   <!-- Contracts (ozone/portal/contracts.py): each quotation the producer accepted that Ozone's team has
        submitted, with the Service Contract that follows it ("being prepared" until the team issues it),
-       and any other contract of the producer's Customer. They show in a grid or a list (ViewSwitch,
-       Mockup 14 Board 5); a record's payment, transfer form and quotation details open below it
+       and any other contract of the producer's Customer. They are filtered by facility and status and show in
+       a grid or a list (Mockup 14 Boards 5, 8); a record's payment, transfer form and quotation details open below it
        (`expanded`). Each contract opens as it prints (ContractDocument), and an issued one waiting for the
        producer's signature is signed there. One Awaiting Payment is paid online through Moyasar's checkout
        when offered (usePayOnline; CON-S027) and takes the report of a bank transfer (TransferForm;
@@ -10,9 +10,7 @@
        panel when Pay online is offered, else opens its transfer form (the overview's next steps,
        CON-Q117). -->
   <section>
-    <DashboardHeading :eyebrow="t('dashboard.nav.groups.operations')" :title="t('dashboard.nav.contracts')" :intro="t('dashboard.contracts.intro')">
-      <ViewSwitch :view="view" @choose="choose" />
-    </DashboardHeading>
+    <DashboardHeading :eyebrow="t('dashboard.nav.groups.operations')" :title="t('dashboard.nav.contracts')" :intro="t('dashboard.contracts.intro')" />
     <p
       v-if="justSigned"
       class="mt-8 flex items-center gap-2 rounded-2xl bg-brand-green/10 px-4 py-3 font-bold text-brand-green dark:text-brand-leaf"
@@ -28,9 +26,21 @@
       <RouterLink :to="quotationsLink" class="font-bold text-brand-green underline dark:text-brand-leaf">{{ t("dashboard.nav.quotations") }}</RouterLink>
     </p>
 
-    <RecordList
-      v-else
+    <RecordFilters
+      v-if="entries?.length"
+      v-model:facility="filters.facility"
+      v-model:status="filters.status"
       class="mt-8"
+      :facilities="options?.facilities ?? []"
+      :statuses="statuses"
+      :view="view"
+      @choose="choose"
+    />
+    <NoMatches v-if="entries?.length && !shown.length" class="mt-6" @clear="clear" />
+
+    <RecordList
+      v-if="shown.length"
+      class="mt-6"
       :view="view"
       :columns="[
         t('dashboard.contracts.columns.contract'),
@@ -40,11 +50,11 @@
       ]"
     >
       <RecordCard
-        v-for="entry in entries"
+        v-for="entry in shown"
         :id="entry.contract ? `contract-${entry.contract.name}` : undefined"
         :key="keyOf(entry)"
         :view="view"
-        height="h-[21rem]"
+        height="h-[24.5rem]"
         :expanded="isExpanded(entry)"
         :highlight="landed && landed === entry.contract?.name ? 'ring-2 ring-brand-leaf ring-offset-2 ring-offset-site-bg' : ''"
       >
@@ -177,21 +187,28 @@ import BaseNotice from "@/components/base/BaseNotice.vue"
 import ContractDocument from "@/components/dashboard/ContractDocument.vue"
 import ContractPayment from "@/components/dashboard/ContractPayment.vue"
 import DashboardHeading from "@/components/dashboard/DashboardHeading.vue"
+import NoMatches from "@/components/dashboard/NoMatches.vue"
 import QuotationPanel from "@/components/dashboard/QuotationPanel.vue"
 import RecordCard from "@/components/dashboard/RecordCard.vue"
+import RecordFilters from "@/components/dashboard/RecordFilters.vue"
 import RecordList from "@/components/dashboard/RecordList.vue"
 import TransferForm from "@/components/dashboard/TransferForm.vue"
-import ViewSwitch from "@/components/dashboard/ViewSwitch.vue"
 import { outlineButton, primaryButton } from "@/components/dashboard/rowButtons"
 import {
 	canPayOnline,
 	payLanding,
 	usePayOnline,
 } from "@/composables/usePayOnline"
+import { useRecordFilters } from "@/composables/useRecordFilters"
 import { useRecordView } from "@/composables/useRecordView"
 import { canReport } from "@/composables/useTransferReport"
 import { dashboardPath, localePath } from "@/config/site"
-import { type ContractEntry, getContracts } from "@/services/portal"
+import {
+	type ContractEntry,
+	type FilterOptions,
+	getContracts,
+	getFilterOptions,
+} from "@/services/portal"
 import type { LocaleCode } from "@/types"
 import { formatDate, formatDateTime, formatMoney } from "@/utils/format"
 import { statusBadge } from "@/utils/status"
@@ -221,6 +238,21 @@ function keyOf(entry: ContractEntry): string {
 	return (entry.quotation ?? entry.contract?.name) as string
 }
 
+// Filtered by the contract's status; one not made yet is "Contract being prepared" (CON-Q138)
+const options = ref<FilterOptions | null>(null)
+const { filters, shown, keep, clear } = useRecordFilters(
+	() => entries.value ?? [],
+	(entry) => ({
+		key: keyOf(entry),
+		facility: entry.facility,
+		status: entry.contract?.status ?? "preparing",
+	}),
+)
+const statuses = computed(() => [
+	...(options.value?.contract_statuses ?? []),
+	{ value: "preparing", label: t("dashboard.contracts.preparing") },
+])
+
 /** Whether a record takes a row of its own: something is open or said below it. */
 function isExpanded(entry: ContractEntry): boolean {
 	const contract = entry.contract
@@ -235,7 +267,10 @@ function isExpanded(entry: ContractEntry): boolean {
 
 onMounted(async () => {
 	try {
-		entries.value = await getContracts()
+		;[entries.value, options.value] = await Promise.all([
+			getContracts(),
+			getFilterOptions(),
+		])
 	} catch {
 		failed.value = true
 		return
@@ -274,8 +309,13 @@ function reported(contracts: ContractEntry[]) {
 	reporting.value = null
 }
 
-/** Signed: the contracts as they now are (the menu's counts follow: services/http's CHANGED event). */
+/** Signed: the contracts as they now are (the menu's counts follow: services/http's CHANGED event). The signed
+ *  one stays listed, whatever the status filter. */
 function signed(contracts: ContractEntry[]) {
+	const entry = entries.value?.find(
+		(row) => row.contract?.name === reading.value?.name,
+	)
+	if (entry) keep(keyOf(entry))
 	entries.value = contracts
 	justSigned.value = true
 }

@@ -21,6 +21,7 @@ cd frontend && yarn type-check && npx biome check . && yarn test:run
 | `ozone/tests/test_facilities.py` | A facility saves as one site with its address document (no tree fields, even when sent); one without it is refused while Naqel Settings requires it, and may wait while not; another user's file is refused; the form's rules come from Naqel Settings; a request carries no annexes (CON-S025) |
 | `ozone/tests/test_contracts.py` | A contract's entry carries no payment; a draft isn't listed, whatever its Service requires; the overview's contract step is to sign, never to pay; only the issued alert is hooked, and it alerts the producer (CON-S024) |
 | `ozone/tests/test_views.py` | A grid until chosen; a choice is one page's and one user's; an unknown page or view refused; `save_view` POST only (CON-S033) |
+| `ozone/tests/test_filters.py` | The filters' facilities are the producer's own; every quotation status and Quotation; no Draft or Cancelled contract status; a contract's entry names its facility; `get_filter_options` only reads (CON-S039) |
 
 They work on naqel's bare CRM rows (`naqel/tests/crm.py`) for a producer of its `_Test Customer`
 (`ozone/tests/utils.py`), each test rolled back. hawya's `test_producer` and `test_portal_*` are not ported yet.

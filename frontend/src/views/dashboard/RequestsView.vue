@@ -348,32 +348,34 @@
 
 		<!-- The filters, with the grid or list switch at their end (Mockup 14 Board 1) -->
 		<div
-			v-if="requests && options && (requests.length || filtered)"
+			v-if="requests && options && (requests.length || filtered || listFiltered)"
 			class="mt-8 flex flex-wrap items-end gap-3"
 		>
 			<BaseSelect
 				v-model="filters.facility"
 				:label="t('dashboard.requests.facility')"
-				:options="withAll(options.facilities)"
+				:options="withAll(options.facilities, t('dashboard.requests.all'))"
 				class="min-w-44 flex-1"
 			/>
 			<BaseSelect
 				v-model="filters.service_type"
 				:label="t('dashboard.requests.service')"
-				:options="withAll(options.service_types)"
+				:options="withAll(options.service_types, t('dashboard.requests.all'))"
 				class="min-w-44 flex-1"
 			/>
 			<BaseSelect
 				v-model="filters.status"
 				:label="t('dashboard.requests.status')"
-				:options="withAll(options.statuses)"
+				:options="withAll(options.statuses, t('dashboard.requests.all'))"
 				class="min-w-44 flex-1"
 			/>
 			<ViewSwitch class="ms-auto" :view="view" @choose="choose" />
 		</div>
-		<p v-if="requests && !requests.length && !editing" class="mt-8 text-site-muted">
-			{{ t("dashboard.requests.none") }}
-		</p>
+		<!-- No requests at all, or none the filters match (Mockup 14 Board 8, CON-Q139) -->
+		<template v-if="requests && !requests.length && !editing">
+			<NoMatches v-if="listFiltered" class="mt-6" @clear="clearFilters" />
+			<p v-else class="mt-8 text-site-muted">{{ t("dashboard.requests.none") }}</p>
+		</template>
 		<RecordList
 			v-if="requests?.length"
 			class="mt-6"
@@ -659,6 +661,7 @@ import CommentThread from "@/components/dashboard/CommentThread.vue"
 import DashboardHeading from "@/components/dashboard/DashboardHeading.vue"
 import FileField from "@/components/dashboard/FileField.vue"
 import MovedOnRequest from "@/components/dashboard/MovedOnRequest.vue"
+import NoMatches from "@/components/dashboard/NoMatches.vue"
 import RecordCard from "@/components/dashboard/RecordCard.vue"
 import RecordList from "@/components/dashboard/RecordList.vue"
 import ViewSwitch from "@/components/dashboard/ViewSwitch.vue"
@@ -689,6 +692,7 @@ import {
 import type { LocaleCode } from "@/types"
 import { becameLabel, becameLink } from "@/utils/became"
 import { durationBetween, minimumEndDate } from "@/utils/duration"
+import { withAll } from "@/utils/options"
 import { statusBadge } from "@/utils/status"
 
 const { t, locale } = useI18n()
@@ -702,6 +706,8 @@ const failed = ref(false)
 const sent = ref("")
 const filters = reactive({ facility: "", service_type: "", status: "" })
 const filtered = computed(() => Object.values(filters).some(Boolean))
+/** Whether the list shown was fetched with a filter: empty, it then says nothing matches, not that there are none. */
+const listFiltered = ref(false)
 const facilitiesLink = computed(() =>
 	localePath(`${dashboardPath}/facilities`, locale.value as LocaleCode),
 )
@@ -733,11 +739,13 @@ watch(filters, async () => {
 		return
 	}
 	const call = ++fetches
+	const asked = Object.entries(filters).filter(([, value]) => value)
 	try {
-		const result = await getServiceRequests(
-			Object.fromEntries(Object.entries(filters).filter(([, value]) => value)),
-		)
-		if (call === fetches) requests.value = result
+		const result = await getServiceRequests(Object.fromEntries(asked))
+		if (call === fetches) {
+			requests.value = result
+			listFiltered.value = asked.length > 0
+		}
 	} catch {
 		if (call === fetches) failed.value = true
 	}
@@ -818,13 +826,14 @@ function showList(list: ServiceRequest[]) {
 	fetches++ // an older filter fetch still running mustn't replace this list
 	if (Object.values(filters).some(Boolean)) {
 		skipFetch = true
-		Object.assign(filters, { facility: "", service_type: "", status: "" })
+		clearFilters()
 	}
 	requests.value = list
+	listFiltered.value = false
 }
 
-function withAll(list: Option[]): Option[] {
-	return [{ value: "", label: t("dashboard.requests.all") }, ...list]
+function clearFilters() {
+	Object.assign(filters, { facility: "", service_type: "", status: "" })
 }
 
 function formatDate(value: string): string {

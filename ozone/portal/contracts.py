@@ -78,7 +78,7 @@ CONTRACT_FIELDS = [
 
 
 def get_contracts(producer: frappe._dict) -> list[dict]:
-	"""Newest first: `{quotation, service_title, facility_title, amount, currency, start_date, end_date,
+	"""Newest first: `{quotation, service_title, facility, facility_title, amount, currency, start_date, end_date,
 	contract}`, with no end date for a service without one. `quotation` is None for a contract that follows none of the producer's
 	quotations, and `contract` None while the team prepares it."""
 	quotations = frappe.get_all(
@@ -201,6 +201,8 @@ def _entry(
 		"service_title": _(frappe.db.get_value("Waste Service", service_type, "service_name") or service_type)
 		if service_type
 		else "",
+		# Empty for a contract that follows no quotation or request: under "All" facilities only
+		"facility": facility or "",
 		"facility_title": (frappe.db.get_value("Facility", facility, "facility_name") or facility)
 		if facility
 		else "",

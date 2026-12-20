@@ -1,14 +1,13 @@
 <template>
   <!-- Quotations (ozone/portal/quotations.py: get_quotations): one record for each quotation Ozone's team
-       has sent for a request, and one for a request whose quotation is still being prepared. They show in a
-       grid or a list (ViewSwitch, Mockup 14 Board 4). A quotation opens (QuotationPanel) on the amount, the
+       has sent for a request, and one for a request whose quotation is still being prepared. They are filtered
+       by facility and status (Mockup 14 Boards 4, 8) and show in a grid or a list. A quotation opens
+       (QuotationPanel) on the amount, the
        collection, the waste report, the answer and the conversation; its Accept, revision and reject
        buttons open it on that answer. A request that ended with its quotation (Rejected or Expired) stays
        listed, its reason or Valid Till shown. -->
   <section>
-    <DashboardHeading :eyebrow="t('dashboard.nav.groups.operations')" :title="t('dashboard.nav.quotations')" :intro="t('dashboard.quotations.intro')">
-      <ViewSwitch :view="view" @choose="choose" />
-    </DashboardHeading>
+    <DashboardHeading :eyebrow="t('dashboard.nav.groups.operations')" :title="t('dashboard.nav.quotations')" :intro="t('dashboard.quotations.intro')" />
     <BaseNotice v-if="failed" class="mt-8">{{ t("dashboard.loadFailed") }}</BaseNotice>
     <p v-else-if="!requests" class="mt-8 text-site-muted">{{ t("dashboard.requests.loading") }}</p>
     <p v-else-if="!requests.length" class="mt-8 text-site-muted">
@@ -16,9 +15,21 @@
       <RouterLink :to="requestsLink" class="font-bold text-brand-green underline dark:text-brand-leaf">{{ t("dashboard.nav.requests") }}</RouterLink>
     </p>
 
-    <RecordList
-      v-else
+    <RecordFilters
+      v-if="requests?.length"
+      v-model:facility="filters.facility"
+      v-model:status="filters.status"
       class="mt-8"
+      :facilities="options?.facilities ?? []"
+      :statuses="statuses"
+      :view="view"
+      @choose="choose"
+    />
+    <NoMatches v-if="requests?.length && !shown.length" class="mt-6" @clear="clear" />
+
+    <RecordList
+      v-if="shown.length"
+      class="mt-6"
       :view="view"
       :columns="[
         t('dashboard.quotations.columns.quotation'),
@@ -28,11 +39,11 @@
       ]"
     >
       <RecordCard
-        v-for="{ key, request, quotation } in records"
+        v-for="{ key, request, quotation } in shown"
         :id="quotation ? `quotation-${quotation.name}` : undefined"
         :key="key"
         :view="view"
-        height="h-[20rem]"
+        height="h-[23rem]"
         :expanded="Boolean(panels[key])"
         :muted="Boolean(quotation && isClosed(quotation))"
         :highlight="highlightOf(quotation)"
@@ -137,19 +148,23 @@ import LucideX from "~icons/lucide/x"
 
 import BaseNotice from "@/components/base/BaseNotice.vue"
 import DashboardHeading from "@/components/dashboard/DashboardHeading.vue"
+import NoMatches from "@/components/dashboard/NoMatches.vue"
 import QuotationPanel from "@/components/dashboard/QuotationPanel.vue"
 import RecordCard from "@/components/dashboard/RecordCard.vue"
+import RecordFilters from "@/components/dashboard/RecordFilters.vue"
 import RecordList from "@/components/dashboard/RecordList.vue"
-import ViewSwitch from "@/components/dashboard/ViewSwitch.vue"
 import { outlineButton, primaryButton } from "@/components/dashboard/rowButtons"
+import { useRecordFilters } from "@/composables/useRecordFilters"
 import { useRecordView } from "@/composables/useRecordView"
 import { dashboardPath, localePath } from "@/config/site"
 import {
 	type Became,
+	type FilterOptions,
 	type QuotationDecision,
 	type QuotationDetail,
 	type QuotationSummary,
 	type ServiceRequest,
+	getFilterOptions,
 	getQuotations,
 } from "@/services/portal"
 import type { LocaleCode } from "@/types"
@@ -180,12 +195,37 @@ const records = computed(() =>
 	),
 )
 
+// Filtered by the quotation's status, or the request's while its quotation is being prepared (CON-Q137)
+const options = ref<FilterOptions | null>(null)
+const { filters, shown, keep, clear } = useRecordFilters(
+	() => records.value,
+	({ key, request, quotation }) => ({
+		key,
+		facility: request.facility,
+		status: quotation?.status ?? request.status,
+	}),
+)
+/** A quotation's statuses as the cards word them; a request's own status keeps naqel's word. */
+const statuses = computed(() =>
+	(options.value?.quotation_statuses ?? []).map((option) =>
+		option.value === "Quotation"
+			? option
+			: {
+					value: option.value,
+					label: t(`dashboard.quotations.status.${statusKey(option.value)}`),
+				},
+	),
+)
+
 // The quotation a request's "Open quotation" landed on (`?open=`), opened and highlighted (task CON-S032)
 const landed = ref<string | null>(null)
 
 onMounted(async () => {
 	try {
-		requests.value = await getQuotations()
+		;[requests.value, options.value] = await Promise.all([
+			getQuotations(),
+			getFilterOptions(),
+		])
 	} catch {
 		failed.value = true
 		return
@@ -256,8 +296,9 @@ function answer(quotation: QuotationSummary, decision: QuotationDecision) {
 	panels[quotation.name] = true
 }
 
-/** An answer given (here or elsewhere): the quotation shows its new status, and stays open. */
+/** An answer given (here or elsewhere): the quotation shows its new status, and stays open and listed. */
 function answered(quotation: QuotationSummary, detail: QuotationDetail) {
+	keep(quotation.name)
 	panels[quotation.name] = true
 	delete starts[quotation.name]
 	quotation.status = detail.status
