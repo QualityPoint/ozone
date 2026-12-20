@@ -1,8 +1,9 @@
 """The producer's service requests: the list, the form to raise one for a facility, and what each
 facility has led to (docs/producer_dashboard/api.md).
 
-A request is a Draft the producer can change until it sends it; then it is Open, the transporter's sales
-team's. It is never submitted: naqel works it by status (naqel.utils.request_status). The team may ask for
+A request is Open once saved, the transporter's sales team's to review; the producer may still change it, its facility
+and service kept as first saved, until a quotation or contract follows (CON-P014; task CON-S037). It is never
+submitted: naqel works it by status (naqel.utils.request_status). The team may ask for
 clarification, which the producer answers in the request's comments, before making its quotation. The
 producer gives what only it knows: the facility, the service, its size in
 the Service Setup's unit, the wastes of each waste type (the setup's defaults stay; others may be
@@ -34,10 +35,8 @@ from naqel.utils.registration import (
 from naqel.utils.request_status import (
 	CLARIFIED,
 	CONTRACT,
-	DRAFT,
 	EDITABLE,
 	EXPIRED,
-	OPEN,
 	QUOTATION,
 	REQUIRE_CLARIFICATION,
 	TRANSITIONS,
@@ -153,7 +152,7 @@ def get_request_form(
 	site = own_doc("Facility", facility, producer)
 	service = _service(service_type)
 	# One open request at a time for a facility and a service (naqel's ServiceRequest.validate_one_open_request):
-	# said as soon as both are chosen. `name` is the Draft being changed.
+	# said as soon as both are chosen. `name` is the request being changed.
 	if other := open_request(site.name, service.name, exclude=name):
 		frappe.throw(
 			_(
@@ -207,11 +206,10 @@ def get_request_form(
 
 
 def save_service_request(producer: frappe._dict, data: dict) -> dict:
-	"""A Draft request from the producer's party for one of its facilities: a new one, or a change to one of
-	its requests still edited (`name`: a Draft, or one in Require Clarification, whose facility and service naqel
-	keeps as sent; CON-P004 rule 12). With `submit`, a Draft is then sent: Open, the sales team's to review, and no
-	longer the producer's to change. With `clarify`, a request in Require Clarification is then Clarified, a note
-	optional (rule 4; task CON-S010)."""
+	"""A request from the producer's party for one of its facilities: a new one, Open once saved, the sales team's to
+	review; or a change to one it may still change (`name`: Open, Require Clarification or Clarified, its facility and
+	service kept as first saved by naqel; CON-P014 rules 2, 5, 6). With `clarify`, a request in Require
+	Clarification is then Clarified, a note optional (CON-P004 rule 4; task CON-S010)."""
 	values = pick(data, REQUEST_FIELDS)
 	site = own_doc("Facility", values.get("facility"), producer)
 	service = _service(values.get("service_type"))
@@ -286,11 +284,9 @@ def save_service_request(producer: frappe._dict, data: dict) -> dict:
 		],
 	)
 	request.flags.ignore_permissions = True
+	# Open once saved, never submitted (naqel's request_status, CON-P014 rule 2)
 	request.save()
-	if data.get("submit"):
-		# Sent by status, never submitted (naqel's request_status, CON-P004 rule 2; task CON-S003)
-		change_status(request, OPEN, client=True)
-	elif data.get("clarify"):
+	if data.get("clarify"):
 		change_status(request, CLARIFIED, client=True)
 	return {"name": request.name, "requests": get_service_requests(producer)}
 
@@ -349,16 +345,6 @@ def get_service_request(producer: frappe._dict, name: str) -> dict:
 		"comments": comments.thread(request),
 		"attachments_left": comments.attachments_left(request),
 	}
-
-
-def submit_service_request(producer: frappe._dict, name: str) -> dict:
-	"""Send one of the producer's drafts to the sales team: Open, and no longer the producer's to change. Its
-	checks run again (ServiceRequest.validate); naqel's change_status decides the move (CON-P004 rule 2)."""
-	request = own_doc("Service Request", name, producer)
-	if request.status != DRAFT:
-		frappe.throw(_("This request has been sent; it can't be changed."))
-	change_status(request, OPEN, client=True)
-	return {"name": request.name, "requests": get_service_requests(producer)}
 
 
 def clarify_request(
@@ -463,11 +449,13 @@ def get_facility_activity(producer: frappe._dict, facility: str) -> dict:
 
 
 def _editable(name: str, producer: frappe._dict):
-	"""One of the producer's requests it may still change: a Draft, or one in Require Clarification (naqel's
-	EDITABLE, CON-P004 rule 12)."""
+	"""One of the producer's requests it may still change: Open, Require Clarification or Clarified (naqel's
+	EDITABLE, CON-P014 rule 5)."""
 	request = own_doc("Service Request", name, producer)
 	if request.status not in EDITABLE:
-		frappe.throw(_("This request has been sent; it can't be changed."))
+		frappe.throw(
+			_("This request can no longer change: a quotation or contract follows it, or it has ended.")
+		)
 	return request
 
 

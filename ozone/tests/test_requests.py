@@ -1,6 +1,7 @@
-"""The producer's requests on the portal worked by naqel's statuses (tasks CON-S003, CON-S010; CON-P004 rules 2, 4, 5,
-8, 12, 16; CON-T001): Send makes a Draft Open, never submitted; a Draft and a request in Require Clarification are
-changed, the latter keeping its facility and service; the producer's answer makes it Clarified, a note optional; the
+"""The producer's requests on the portal worked by naqel's statuses (tasks CON-S003, CON-S010, CON-S037; CON-P004 rules
+4, 5, 8, 16; CON-P014 rules 1-3, 5, 6; CON-T001): a request is Open once saved, never submitted, with no Draft and no
+Send; it is changed while Open, Require Clarification or Clarified, keeping its facility and service as first saved;
+the producer's answer makes it Clarified, a note optional; the
 producer withdraws a request with a reason, never once a quotation or contract follows; the Requests page lists every
 request with naqel's Status Reason, one that moved on read only and opening what it became (CON-P021, task CON-S032);
 the producer is alerted when asked to clarify. The requests are naqel's bare rows, so their value work is
@@ -12,7 +13,15 @@ import frappe
 from frappe.utils import nowdate
 from naqel.naqel_contracting.doctype.service_request.service_request import ServiceRequest
 from naqel.tests.contracts import contract
-from naqel.tests.crm import CUSTOMER, FACILITY, QUOTED_SERVICE, SERVICE_SETUP, quotation, request
+from naqel.tests.crm import (
+	CUSTOMER,
+	FACILITY,
+	FACILITY_UOM,
+	QUOTED_SERVICE,
+	SERVICE_SETUP,
+	quotation,
+	request,
+)
 from naqel.utils.request_status import REJECTED, REQUIRE_CLARIFICATION, change_status
 
 from ozone.api import portal
@@ -22,13 +31,13 @@ from ozone.portal.requests import (
 	get_service_request,
 	get_service_requests,
 	save_service_request,
-	submit_service_request,
 	withdraw_service_request,
 )
 from ozone.tests.utils import DESK_USER, PORTAL_USER, PortalTestCase
 
-# Where the client may still withdraw it (naqel's TRANSITIONS; CON-P004 rules 5, 8)
-BEFORE_AN_OFFER = ("Draft", "Open", "Require Clarification", "Clarified")
+# Where the client may still change and withdraw it (naqel's EDITABLE and TRANSITIONS; CON-P004 rules 5, 8, CON-P014
+# rule 5)
+BEFORE_AN_OFFER = ("Open", "Require Clarification", "Clarified")
 
 
 def status_of(name: str) -> tuple[str, int]:
@@ -51,33 +60,22 @@ class TestRequests(PortalTestCase):
 			setattr(self, method, patcher.start())
 			self.addCleanup(patcher.stop)
 
-	def test_send_makes_a_draft_open_never_submitted(self):
-		name = request(status="Draft")
-		self.as_portal_user()
-		self.assertTrue(get_service_request(self.producer, name)["can_edit"])
-		submit_service_request(self.producer, name)
-		self.assertEqual(status_of(name), ("Open", 0))
-		# Sending checks the values again (naqel's request_status.checks_values)
-		self.set_values.assert_called_once()
-
-	def test_changed_while_draft_or_require_clarification(self):
-		# CON-P004 rule 12: naqel's EDITABLE
+	def test_changed_while_open_require_clarification_or_clarified(self):
+		# CON-P014 rule 5: naqel's EDITABLE, until a quotation or contract follows or it ends
 		for status, editable in (
-			("Draft", True),
+			("Open", True),
 			("Require Clarification", True),
-			("Open", False),
-			("Clarified", False),
+			("Clarified", True),
 			("Quotation", False),
 			("Withdrawn", False),
 		):
 			name = request(status=status)
 			self.as_portal_user()
 			self.assertEqual(get_service_request(self.producer, name)["can_edit"], editable, status)
-			if status != "Draft":
-				self.assertRaisesRegex(
-					frappe.ValidationError, "has been sent", submit_service_request, self.producer, name
-				)
-				self.assertEqual(status_of(name), (status, 0))
+
+	def test_no_send_on_the_portal(self):
+		# CON-P014 rule 1: the endpoint is gone with Draft
+		self.assertFalse(hasattr(portal, "submit_service_request"))
 
 	def test_an_answer_makes_it_clarified(self):
 		name = request(status="Require Clarification")
@@ -114,18 +112,18 @@ class TestRequests(PortalTestCase):
 		)
 
 	def test_another_producers_request_is_not_permitted(self):
-		name = request(status="Draft")
+		name = request(status="Open")
 		self.as_portal_user()
 		stranger = frappe._dict(self.producer, parties=[("Customer", "_Test Customer 2")])
-		self.assertRaises(frappe.PermissionError, submit_service_request, stranger, name)
 		self.assertRaises(frappe.PermissionError, withdraw_service_request, stranger, name, "Not mine.")
-		self.assertEqual(status_of(name), ("Draft", 0))
+		self.assertRaises(frappe.PermissionError, get_service_request, stranger, name)
+		self.assertEqual(status_of(name), ("Open", 0))
 
 
-class TestChangeInClarification(PortalTestCase):
-	"""A request in Require Clarification saved from the portal's form (CON-P004 rule 12): the facility is the
-	producer's through its links, and the service's setup and waste types are patched, as the bare rows have none, and
-	so is naqel's value work (set_values, check_values)."""
+class TestSaveFromThePortal(PortalTestCase):
+	"""A request saved from the portal's form, new or changed (CON-P014 rules 2, 5, 6; CON-P004 rule 4): the facility is
+	the producer's through its links, and the service's setup and waste types are patched, as the bare rows have none,
+	and so is naqel's value work (set_values, check_values)."""
 
 	def setUp(self):
 		super().setUp()
@@ -134,7 +132,7 @@ class TestChangeInClarification(PortalTestCase):
 		patch("ozone.portal.requests._service_setup", return_value=SERVICE_SETUP).start()
 		patch("ozone.portal.requests._waste_types", return_value=[]).start()
 		self.addCleanup(patch.stopall)
-		request(status="Draft")  # the bare masters
+		request()  # the bare masters
 		if not frappe.db.exists("Dynamic Link", {"parenttype": "Facility", "parent": FACILITY}):
 			frappe.get_doc(
 				{
@@ -147,7 +145,7 @@ class TestChangeInClarification(PortalTestCase):
 				}
 			).db_insert()
 
-	def save(self, name: str, **values) -> dict:
+	def save(self, name: str | None, **values) -> dict:
 		return save_service_request(
 			self.producer,
 			{
@@ -159,6 +157,23 @@ class TestChangeInClarification(PortalTestCase):
 			},
 		)
 
+	def test_a_new_request_is_open_once_saved(self):
+		# CON-P014 criterion 1, the portal's half: no Draft and no Send, never submitted
+		self.as_portal_user()
+		# naqel's set_values resolves the Service Setup on a real save; the bare rows take the test one
+		with patch.object(ServiceRequest, "set_values", lambda doc: doc.set("service_setup", SERVICE_SETUP)):
+			saved = self.save(None, facility_uom=FACILITY_UOM, facility_measurement=50)
+		self.assertEqual(status_of(saved["name"]), ("Open", 0))
+
+	def test_an_open_or_clarified_request_is_changed_and_keeps_its_status(self):
+		# CON-P014 criterion 2, the client's half (Mockup 16 Board 3)
+		for status in ("Open", "Clarified"):
+			name = request(status=status)
+			self.as_portal_user()
+			self.save(name, facility_measurement=240)
+			self.assertEqual(status_of(name), (status, 0))
+			self.assertEqual(frappe.db.get_value("Service Request", name, "facility_measurement"), 240)
+
 	def test_saved_and_left_waiting_or_saved_and_clarified(self):
 		waiting, clarified = request(status="Require Clarification"), request(status="Require Clarification")
 		self.as_portal_user()
@@ -168,17 +183,20 @@ class TestChangeInClarification(PortalTestCase):
 		self.save(clarified, facility_measurement=80, clarify=1)
 		self.assertEqual(status_of(clarified), ("Clarified", 0))
 
-	def test_facility_and_service_stay_as_sent(self):
-		name = request(status="Require Clarification")
-		frappe.db.set_value("Service Request", name, "service_type", "_Test CRM Direct Service")
-		self.as_portal_user()
-		self.assertRaisesRegex(frappe.ValidationError, "stays as sent", self.save, name)
-		self.assertEqual(status_of(name), ("Require Clarification", 0))
+	def test_facility_and_service_stay_as_first_saved(self):
+		# CON-P014 rule 6: naqel's check_change, whatever the status the client changes it in
+		for status in BEFORE_AN_OFFER:
+			name = request(status=status)
+			frappe.db.set_value("Service Request", name, "service_type", "_Test CRM Direct Service")
+			self.as_portal_user()
+			self.assertRaisesRegex(frappe.ValidationError, "stays as first saved", self.save, name)
+			self.assertEqual(status_of(name), (status, 0))
 
-	def test_a_sent_request_is_not_saved(self):
-		name = request(status="Open")
-		self.as_portal_user()
-		self.assertRaisesRegex(frappe.ValidationError, "has been sent", self.save, name)
+	def test_a_request_that_moved_on_or_ended_is_not_saved(self):
+		for status in ("Quotation", "Withdrawn"):
+			name = request(status=status)
+			self.as_portal_user()
+			self.assertRaisesRegex(frappe.ValidationError, "can no longer change", self.save, name)
 
 
 class TestWithdraw(PortalTestCase):

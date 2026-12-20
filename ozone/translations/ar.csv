@@ -30,7 +30,7 @@ Choose one of the documents this service requires.,اختر أحد المستن�
 Choose the document and give its number.,اختر المستند وأدخل رقمه.,
 Upload the document.,ارفع ملف المستند.,
 A composite facility's document must be one its annexes share.,يجب أن تكون وثيقة المنشأة المركّبة مما تشترك فيه ملاحقها.,
-This request has been sent; it can't be changed.,أُرسل هذا الطلب؛ لا يمكن تعديله.,
+"This request can no longer change: a quotation or contract follows it, or it has ended.",لم يعد ممكنًا تعديل هذا الطلب: يتبعه عرض سعر أو عقد، أو انتهى.,
 You can write here while the request requires clarification.,يمكنك الكتابة هنا ما دام الطلب يتطلب توضيحًا.,
 Write your answer.,اكتب إجابتك.,
 Keep your answer under {0} characters.,اجعل إجابتك أقل من {0} حرف.,

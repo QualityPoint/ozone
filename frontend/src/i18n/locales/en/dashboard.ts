@@ -77,7 +77,6 @@ export default {
 			quotation: "Answer your quotation",
 			revised: "Answer your revised quotation",
 			clarification: "Ozone's team asked you a question",
-			draft: "Submit your service request",
 			facility: "Add your first facility",
 			facilityHint: "Register your facility, then request services for it.",
 			request: "Request your first service",
@@ -483,11 +482,13 @@ export default {
 		submit: "Send the request",
 		sent: "Your request is sent. Ozone's team will review it.",
 		editTitle: "Change the request",
-		saveDraft: "Save as draft",
-		draftSaved: "Your draft is saved. You can change it until you send it.",
+		/** A request is sent once saved, and changed until a quotation follows it (CON-P014, Mockup 16). */
 		submitHint:
-			"A draft stays yours to change. Once sent, Ozone's team reviews it and it can't be changed.",
-		submitConfirm: "Once sent, the request can't be changed. Send it?",
+			"Ozone's team reviews your request. You can still change it, or withdraw it, until a quotation follows it.",
+		change: "Change",
+		keptAsSent:
+			"The facility and the service stay as sent: for another facility or service, raise a new request.",
+		changed: "Your changes are saved. Ozone's team sees them on your request.",
 		clarify:
 			"Ozone's team needs a clarification. Change the request if needed, then send your clarification below: a note is optional.",
 		saveAndClarify: "Save and send clarification",

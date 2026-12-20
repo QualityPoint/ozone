@@ -46,8 +46,9 @@ See also [notifications.md](notifications.md): what tells the producer in its da
   [../architecture/contracts.md](../architecture/contracts.md).
 - **Requests:** a Service Setup for the service and the facility's activity, with default wastes for
   each waste type (naqel requires them).
-- **Request lifecycle:** a request is a Draft the producer can change until it sends it; then it is Open (never
-  submitted: naqel works it by status, `naqel.utils.request_status`). A desk user who may write Service Requests asks for clarification when needed (Require
+- **Request lifecycle:** a request is Open once saved, and the producer can change it, its facility and service kept,
+  until a quotation or contract follows (CON-P014; never submitted: naqel works it by status,
+  `naqel.utils.request_status`). A desk user who may write Service Requests asks for clarification when needed (Require
   Clarification, with the question added to the comments), the producer answers in the dashboard (which marks it
   Clarified: only the client's answer does), and the desk makes the Service Quotation (the request becomes
   Quotation). The desk calculates and

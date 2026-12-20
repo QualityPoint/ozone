@@ -15,7 +15,7 @@ functions and hooks below, and never edits naqel's code. The producer dashboard'
 | `naqel.utils.location.regions.lookup`: `address_of`, `region_path`, `region_titles` | `portal/facilities.py` | The region picker's labels and the address a region fills |
 | `naqel.utils.location.regions.lookup.region_at_level` | `contract_print.py` | The contract's region at a given level |
 | `naqel.utils.registration`: `registration_documents`, `facility_document`, `set_registration_document` | `portal/requests.py` | The document a service requires, kept on the facility |
-| `naqel.utils.request_status`: the statuses, `EDITABLE`, `TRANSITIONS`, `change_status` | `portal/requests.py`, `portal/quotations.py` | Sending a request, changing it, answering a clarification and withdrawing it, by naqel's status rules |
+| `naqel.utils.request_status`: the statuses, `EDITABLE`, `TRANSITIONS`, `change_status` | `portal/requests.py`, `portal/quotations.py` | Changing a request, answering a clarification and withdrawing it, by naqel's status rules (a request is Open once saved: CON-P014) |
 | Service Request's `status_reason` (read only, filled by naqel) | `portal/requests.py` | Why a request was Withdrawn or Rejected (CON-Q089, task CON-S010) |
 | `naqel.utils.service_term`: `has_end_date`, `DURATION_BASED` | `portal/requests.py`, `portal/quotations.py`, `portal/contracts.py`, `contract_print.py` | Whether a service has an end date, and its minimum period |
 | `naqel...service_request.open_request` | `portal/requests.py` | One open request per facility and service |

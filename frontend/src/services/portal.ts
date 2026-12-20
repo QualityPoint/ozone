@@ -39,7 +39,6 @@ export type NextStepKind =
 	| "quotation"
 	| "revised"
 	| "clarification"
-	| "draft"
 	| "facility"
 	| "request"
 
@@ -210,10 +209,9 @@ export type EstablishmentInput = Pick<
 	"industry" | "market_segment" | "website"
 >
 
-/** A request's life: Draft (the producer's to change), then Ozone's team's; it ends Withdrawn, Rejected or Expired, or
- *  moves on to its quotation and contract (naqel's request_status). */
+/** A request's life: Open once saved, Ozone's team's to review; it ends Withdrawn, Rejected or Expired, or moves on to
+ *  its quotation and contract (naqel's request_status, CON-P014). */
 export type RequestStatus =
-	| "Draft"
 	| "Open"
 	| "Require Clarification"
 	| "Clarified"
@@ -337,7 +335,7 @@ export interface ServiceRequest {
 	creation: string
 	/** The quotations Ozone's team has sent for it, newest first. */
 	quotations: QuotationSummary[]
-	/** The producer may change it: a Draft, or in Require Clarification (naqel's EDITABLE). */
+	/** The producer may change it: Open, Require Clarification or Clarified (naqel's EDITABLE). */
 	can_edit: boolean
 	/** The producer may withdraw it: before any quotation or contract follows (naqel's TRANSITIONS). */
 	can_withdraw: boolean
@@ -401,10 +399,8 @@ export interface RequestForm {
 }
 
 export interface RequestInput {
-	/** The request being changed (a Draft, or one in Require Clarification); none for a new request. */
+	/** The request being changed (Open, Require Clarification or Clarified); none for a new request, Open once saved. */
 	name?: string
-	/** Send a Draft to Ozone's team once saved (it can't be changed then). */
-	submit?: boolean
 	/** Send the clarification once a request in Require Clarification is saved: it is then Clarified. */
 	clarify?: boolean
 	facility: string
@@ -593,7 +589,7 @@ export function getRequestOptions(): Promise<RequestOptions> {
 	return getMethod(`${API}.get_request_options`)
 }
 
-/** `name`: the Draft being changed (it doesn't count as the facility's open request for the service). */
+/** `name`: the request being changed (it doesn't count as the facility's open request for the service). */
 export function getRequestForm(
 	facility: string,
 	serviceType: string,
@@ -606,7 +602,7 @@ export function getRequestForm(
 	})
 }
 
-/** A new Draft, or a change to one (`name`); with `submit`, it is sent to Ozone's team. */
+/** A new request, Open once saved and sent to Ozone's team, or a change to one (`name`). */
 export function saveServiceRequest(
 	data: RequestInput,
 ): Promise<{ name: string; requests: ServiceRequest[] }> {
@@ -615,12 +611,6 @@ export function saveServiceRequest(
 
 export function getServiceRequest(name: string): Promise<RequestDetail> {
 	return getMethod(`${API}.get_service_request`, { name })
-}
-
-export function submitServiceRequest(
-	name: string,
-): Promise<{ name: string; requests: ServiceRequest[] }> {
-	return postMethod(`${API}.submit_service_request`, { name })
 }
 
 /** The producer's answer to the team's clarification, which makes the request Clarified; the note and `files` (the

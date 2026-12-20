@@ -20,7 +20,7 @@ export const useDashboardStore = defineStore("dashboard", () => {
 		}
 	}
 
-	/** The pages where a record waits for the producer (a signature, an answer, a draft). */
+	/** The pages where a record waits for the producer (a signature, an answer). */
 	const waiting = computed(
 		() =>
 			new Set<string>(

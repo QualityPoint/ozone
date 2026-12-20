@@ -132,7 +132,7 @@ class TestRequestWithoutAnnexes(PortalTestCase):
 			self.addCleanup(patcher.stop)
 
 	def test_a_request_carries_no_annexes(self):
-		name = request(status="Draft")
+		name = request(status="Open")
 		self.as_portal_user()
 		self.assertNotIn("annexes", get_service_request(self.producer, name)["values"])
 		self.assertFalse(frappe.get_meta("Service Request").has_field("annexes"))
