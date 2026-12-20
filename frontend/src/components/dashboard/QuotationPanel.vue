@@ -186,7 +186,7 @@
 </template>
 
 <script lang="ts" setup>
-import { computed, onMounted, ref, useId } from "vue"
+import { computed, onMounted, ref, useId, watch } from "vue"
 import { useI18n } from "vue-i18n"
 import LucideArrowRight from "~icons/lucide/arrow-right"
 import LucideCheck from "~icons/lucide/check"
@@ -227,7 +227,11 @@ import {
 	quotationNotice,
 } from "@/utils/quotation"
 
-const props = defineProps<{ name: string }>()
+const props = defineProps<{
+	name: string
+	/** The answer a row's button asked for, chosen as the panel opens (Mockup 14 Board 4); a new object each time. */
+	start?: { decision: QuotationDecision }
+}>()
 const emit = defineEmits<{
 	/** The producer answered: the list shows the quotation's new status, in its colour. */
 	decided: [quotation: QuotationDetail]
@@ -246,7 +250,13 @@ const busy = ref(false)
 /** Reloads the conversation after an answer (its comment joins it). */
 const threadKey = ref(0)
 
+watch(
+	() => props.start,
+	(start) => start && choose(start.decision),
+)
+
 onMounted(async () => {
+	if (props.start) choosing.value = props.start.decision
 	try {
 		quotation.value = await getQuotation(props.name)
 	} catch (error) {

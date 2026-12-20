@@ -8,10 +8,13 @@
 			:title="t('dashboard.nav.facilities')"
 			:intro="t('dashboard.facilities.intro')"
 		>
-			<BaseButton v-if="!editing && settings" @click="edit(null)">
-				<LucidePlus class="size-4" aria-hidden="true" />
-				{{ t("dashboard.facilities.add") }}
-			</BaseButton>
+			<div class="flex flex-wrap items-center gap-3">
+				<BaseButton v-if="!editing && settings" @click="edit(null)">
+					<LucidePlus class="size-4" aria-hidden="true" />
+					{{ t("dashboard.facilities.add") }}
+				</BaseButton>
+				<ViewSwitch :view="view" @choose="choose" />
+			</div>
 		</DashboardHeading>
 		<BaseNotice v-if="failed" class="mt-8">{{ t("dashboard.loadFailed") }}</BaseNotice>
 		<!-- The first step: a new producer starts here, with the form open -->
@@ -171,116 +174,113 @@
 		<p v-if="facilities && !facilities.length && !editing" class="mt-8 text-site-muted">
 			{{ t("dashboard.facilities.none") }}
 		</p>
-		<ul class="mt-8 space-y-3">
-			<li v-for="facility in facilities" :key="facility.name" class="dash-rise">
-				<BaseCard class="p-5">
-					<div class="flex flex-wrap items-start justify-between gap-4">
-						<div class="flex min-w-0 gap-4">
-							<span
-								class="grid size-11 shrink-0 place-items-center rounded-xl bg-site-hover text-brand-green dark:text-brand-leaf"
-							>
-								<LucideStore class="size-5" aria-hidden="true" />
-							</span>
-							<div class="min-w-0">
-								<p class="font-extrabold text-site-heading">
-									{{ facility.facility_name }}
-								</p>
-								<p
-									v-if="facility.isic_title"
-									class="mt-0.5 text-caption text-site-muted"
-								>
-									{{ facility.isic_title }}
-								</p>
-								<p
-									class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-site-muted"
-								>
-									<span
-										v-if="facility.latitude"
-										class="inline-flex items-center gap-1"
-									>
-										<LucideMapPin class="size-4" aria-hidden="true" />
-										{{
-											facility.region_title ??
-											t("dashboard.facilities.pinned")
-										}}
-									</span>
-									<span v-if="facility.city">{{
-										[facility.district, facility.city]
-											.filter(Boolean)
-											.join(t("dashboard.separator"))
-									}}</span>
-								</p>
-							</div>
-						</div>
-						<div class="flex flex-wrap gap-1">
-							<RouterLink
-								:to="requestLink(facility.name)"
-								class="inline-flex items-center gap-1 rounded-full px-3 py-2 text-caption font-bold text-brand-green transition hover:bg-site-hover dark:text-brand-leaf"
-							>
-								<LucideClipboardPlus class="size-4" aria-hidden="true" />
-								{{ t("dashboard.facilities.requestService") }}
-							</RouterLink>
-							<button
-								type="button"
-								class="grid size-10 place-items-center rounded-full text-site-muted transition hover:bg-site-hover hover:text-site-heading"
-								:aria-label="t('dashboard.facilities.activity')"
-								:title="t('dashboard.facilities.activity')"
-								:aria-expanded="shown === facility.name"
-								@click="toggleActivity(facility.name)"
-							>
-								<LucideHistory class="size-4" aria-hidden="true" />
-							</button>
-							<button
-								type="button"
-								class="grid size-10 place-items-center rounded-full text-site-muted transition hover:bg-site-hover hover:text-site-heading"
-								:aria-label="t('dashboard.edit')"
-								:title="t('dashboard.edit')"
-								:disabled="editing"
-								@click="edit(facility)"
-							>
-								<LucidePencil class="size-4" aria-hidden="true" />
-							</button>
-						</div>
-					</div>
-					<div
-						v-if="shown === facility.name"
-						class="mt-4 border-t-2 border-site-line pt-4"
+		<RecordList
+			v-if="facilities?.length"
+			class="mt-8"
+			:view="view"
+			:columns="[
+				t('dashboard.facilities.columns.facility'),
+				t('dashboard.facilities.columns.activity'),
+				t('dashboard.facilities.columns.location'),
+				t('dashboard.facilities.columns.actions'),
+			]"
+		>
+			<RecordCard
+				v-for="facility in facilities"
+				:key="facility.name"
+				:view="view"
+				height="h-[16rem]"
+				:expanded="shown === facility.name"
+			>
+				<template #icon><LucideStore class="size-5" aria-hidden="true" /></template>
+				<template #title>
+					<p class="line-clamp-2 font-extrabold text-site-heading">
+						{{ facility.facility_name }}
+					</p>
+				</template>
+				<template #extra>
+					<p v-if="facility.isic_title" class="line-clamp-2 text-caption text-site-muted">
+						{{ facility.isic_title }}
+					</p>
+				</template>
+				<template #third>
+					<p class="flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-site-muted">
+						<span v-if="facility.latitude" class="inline-flex items-center gap-1">
+							<LucideMapPin class="size-4" aria-hidden="true" />
+							{{ facility.region_title ?? t("dashboard.facilities.pinned") }}
+						</span>
+						<span v-if="facility.city">{{
+							[facility.district, facility.city]
+								.filter(Boolean)
+								.join(t("dashboard.separator"))
+						}}</span>
+					</p>
+				</template>
+				<template #actions>
+					<RouterLink :to="requestLink(facility.name)" :class="outlineButton">
+						<LucideClipboardPlus class="size-3.5" aria-hidden="true" />
+						{{ t("dashboard.facilities.requestService") }}
+					</RouterLink>
+					<button
+						type="button"
+						class="grid size-9 place-items-center rounded-full text-site-muted transition hover:bg-site-hover hover:text-site-heading"
+						:aria-label="t('dashboard.facilities.activity')"
+						:title="t('dashboard.facilities.activity')"
+						:aria-expanded="shown === facility.name"
+						@click="toggleActivity(facility.name)"
 					>
-						<p
-							v-if="activityFailed"
-							class="text-caption font-bold text-red-600 dark:text-red-400"
-						>
-							{{ t("dashboard.loadFailed") }}
-						</p>
-						<p v-else-if="!activity" class="text-caption text-site-muted">…</p>
-						<p v-else-if="!activityRows.length" class="text-caption text-site-muted">
-							{{ t("dashboard.facilities.activityNone") }}
-						</p>
-						<dl v-else class="grid gap-3 text-caption sm:grid-cols-2">
-							<div v-for="group in activityRows" :key="group.kind">
-								<dt class="font-bold text-site-heading">
-									{{ t(`dashboard.facilities.activityKinds.${group.kind}`) }}
-								</dt>
-								<dd
-									v-for="row in group.rows"
-									:key="row.name"
-									class="mt-1 flex justify-between gap-3 text-site-muted"
+						<LucideHistory class="size-4" aria-hidden="true" />
+					</button>
+					<button
+						type="button"
+						class="grid size-9 place-items-center rounded-full text-site-muted transition hover:bg-site-hover hover:text-site-heading"
+						:aria-label="t('dashboard.edit')"
+						:title="t('dashboard.edit')"
+						:disabled="editing"
+						@click="edit(facility)"
+					>
+						<LucidePencil class="size-4" aria-hidden="true" />
+					</button>
+				</template>
+
+				<div
+					v-if="shown === facility.name"
+					class="mt-4 border-t-2 border-site-line pt-4"
+				>
+					<p
+						v-if="activityFailed"
+						class="text-caption font-bold text-red-600 dark:text-red-400"
+					>
+						{{ t("dashboard.loadFailed") }}
+					</p>
+					<p v-else-if="!activity" class="text-caption text-site-muted">…</p>
+					<p v-else-if="!activityRows.length" class="text-caption text-site-muted">
+						{{ t("dashboard.facilities.activityNone") }}
+					</p>
+					<dl v-else class="grid gap-3 text-caption sm:grid-cols-2">
+						<div v-for="group in activityRows" :key="group.kind">
+							<dt class="font-bold text-site-heading">
+								{{ t(`dashboard.facilities.activityKinds.${group.kind}`) }}
+							</dt>
+							<dd
+								v-for="row in group.rows"
+								:key="row.name"
+								class="mt-1 flex justify-between gap-3 text-site-muted"
+							>
+								<span dir="ltr">{{ row.name }}</span>
+								<span
+									:class="[
+										'rounded-full px-2 py-0.5 font-bold',
+										statusBadge(row.status_color),
+									]"
+									>{{ row.status_label }}</span
 								>
-									<span dir="ltr">{{ row.name }}</span>
-									<span
-										:class="[
-											'rounded-full px-2 py-0.5 font-bold',
-											statusBadge(row.status_color),
-										]"
-										>{{ row.status_label }}</span
-									>
-								</dd>
-							</div>
-						</dl>
-					</div>
-				</BaseCard>
-			</li>
-		</ul>
+							</dd>
+						</div>
+					</dl>
+				</div>
+			</RecordCard>
+		</RecordList>
 	</section>
 </template>
 
@@ -302,8 +302,13 @@ import DashboardHeading from "@/components/dashboard/DashboardHeading.vue"
 import FacilityMap from "@/components/dashboard/FacilityMap.vue"
 import FileField from "@/components/dashboard/FileField.vue"
 import IsicPicker from "@/components/dashboard/IsicPicker.vue"
+import RecordCard from "@/components/dashboard/RecordCard.vue"
+import RecordList from "@/components/dashboard/RecordList.vue"
 import RegionPicker from "@/components/dashboard/RegionPicker.vue"
+import ViewSwitch from "@/components/dashboard/ViewSwitch.vue"
+import { outlineButton } from "@/components/dashboard/rowButtons"
 import { useFormSubmit } from "@/composables/useFormSubmit"
+import { useRecordView } from "@/composables/useRecordView"
 import { dashboardPath, localePath } from "@/config/site"
 import {
 	type Facility,
@@ -322,6 +327,7 @@ import type { LocaleCode } from "@/types"
 import { statusBadge } from "@/utils/status"
 
 const { t, locale } = useI18n()
+const { view, choose } = useRecordView("facilities")
 
 const user = useUserStore()
 const facilities = ref<Facility[] | null>(null)

@@ -6,6 +6,8 @@ export default {
 	edit: "تعديل",
 	/** Between the parts of a line (city، region، postcode). */
 	separator: "، ",
+	/** The record pages' grid or list switch (ViewSwitch.vue). */
+	view: { label: "طريقة العرض", grid: "شبكة", list: "قائمة" },
 	loadFailed: "تعذّر تحميل البيانات. حدّث الصفحة وحاول مرة أخرى.",
 	errors: {
 		notPermitted: "لا تملك صلاحية على هذا السجل.",
@@ -125,6 +127,12 @@ export default {
 		pincode: "الرمز البريدي",
 	},
 	facilities: {
+		columns: {
+			facility: "المنشأة",
+			activity: "النشاط",
+			location: "الموقع",
+			actions: "الإجراءات",
+		},
 		intro: "منشآتك: نشاط كل منشأة وموقعها، وعليها يُحسب حجم نفاياتها.",
 		add: "أضف منشأة",
 		addTitle: "منشأة جديدة",
@@ -208,6 +216,13 @@ export default {
 		markAll: "تعليم الكل كمقروء",
 	},
 	contracts: {
+		columns: {
+			contract: "العقد",
+			amount: "المبلغ",
+			status: "الحالة",
+			actions: "الإجراءات",
+		},
+		paymentDetails: "تفاصيل الدفع",
 		intro:
 			"عقودك مع أوزون: يأتي كل عقد بعد عرض سعر قبلته، مع خدمته ومنشأته ومدته ومبلغه.",
 		none: "لا توجد عقود بعد. يأتي العقد بعد عرض سعر تقبله: انظر",
@@ -281,6 +296,12 @@ export default {
 		},
 	},
 	quotations: {
+		columns: {
+			quotation: "عرض السعر",
+			amount: "المبلغ",
+			status: "الحالة",
+			actions: "الإجراءات",
+		},
 		intro:
 			"طلباتك التي حوّلها فريق أوزون إلى عروض أسعار: المبلغ المستحق، وطريقة جمع نفاياتك، وحساب النفايات. اقبل كل عرض، أو اطلب تعديله، أو ارفضه.",
 		none: "لا توجد عروض أسعار بعد. تظهر هنا حين يُعدّ فريق أوزون عرضًا لأحد",

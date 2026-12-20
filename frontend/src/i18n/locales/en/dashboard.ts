@@ -6,6 +6,8 @@ export default {
 	edit: "Edit",
 	/** Between the parts of a line (city, region, postcode). */
 	separator: ", ",
+	/** The record pages' grid or list switch (ViewSwitch.vue). */
+	view: { label: "View", grid: "Grid", list: "List" },
 	loadFailed: "The data couldn't be loaded. Refresh the page and try again.",
 	errors: {
 		notPermitted: "You don't have access to this record.",
@@ -128,6 +130,12 @@ export default {
 		pincode: "Postcode",
 	},
 	facilities: {
+		columns: {
+			facility: "Facility",
+			activity: "Activity",
+			location: "Location",
+			actions: "Actions",
+		},
 		intro:
 			"Your facilities: each one's activity and location, from which its waste is estimated.",
 		add: "Add a facility",
@@ -213,6 +221,13 @@ export default {
 		markAll: "Mark all read",
 	},
 	contracts: {
+		columns: {
+			contract: "Contract",
+			amount: "Amount",
+			status: "Status",
+			actions: "Actions",
+		},
+		paymentDetails: "Payment details",
 		intro:
 			"Your contracts with Ozone: each follows a quotation you accepted, with its service, facility, period and amount.",
 		none: "No contracts yet. A contract follows a quotation you accept: see",
@@ -290,6 +305,12 @@ export default {
 		},
 	},
 	quotations: {
+		columns: {
+			quotation: "Quotation",
+			amount: "Amount",
+			status: "Status",
+			actions: "Actions",
+		},
 		intro:
 			"Your requests that Ozone's team has turned into a quotation: what you'd pay, how your waste is collected, and the waste calculation. Accept each one, ask for a revision, or reject it.",
 		none: "No quotations yet. They appear here once Ozone's team quotes one of your",

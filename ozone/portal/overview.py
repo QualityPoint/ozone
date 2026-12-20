@@ -20,6 +20,9 @@ from ozone.portal.quotations import (
 	awaits_answer,
 	get_quotations,
 )
+from ozone.portal.views import (
+	get_views,
+)
 from ozone.producer import (
 	owned_names,
 )
@@ -85,6 +88,8 @@ def get_overview(producer: frappe._dict) -> dict:
 			"contracts": _contract_stage(contracts[0]) if contracts else None,
 		},
 		"contracts": contracts[:LATEST_CONTRACTS],
+		# Grid or list on each record page (CON-P021)
+		"views": get_views(),
 	}
 
 

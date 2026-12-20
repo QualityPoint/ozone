@@ -13,6 +13,7 @@ from ozone.portal import (
 	profile,
 	quotations,
 	requests,
+	views,
 )
 from ozone.producer import (
 	owned_names,
@@ -23,6 +24,13 @@ from ozone.producer import (
 @frappe.whitelist(methods=["GET"])
 def get_overview() -> dict:
 	return overview.get_overview(require_producer())
+
+
+@frappe.whitelist(methods=["POST"])
+def save_view(page: str, view: str) -> dict:
+	"""Grid or list, for one of the record pages (CON-P021)."""
+	require_producer()
+	return views.save_view(page, view)
 
 
 @frappe.whitelist(methods=["GET"])

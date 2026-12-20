@@ -24,7 +24,13 @@ export interface Overview {
 	>
 	/** The latest contracts, as get_contracts lists them. */
 	contracts: ContractEntry[]
+	/** Grid or list on each record page (CON-P021). */
+	views: Record<RecordPage, RecordView>
 }
+
+/** The pages whose records show in a grid or a list (ozone/portal/views.py). */
+export type RecordPage = "requests" | "quotations" | "contracts" | "facilities"
+export type RecordView = "grid" | "list"
 
 export type NextStepKind =
 	| "sign"
@@ -511,6 +517,14 @@ export function saveAddress(
 	data: AddressInput,
 ): Promise<{ name: string; addresses: Address[] }> {
 	return postMethod(`${API}.save_address`, { data })
+}
+
+/** Keeps the user's choice for one page. */
+export function saveView(
+	page: RecordPage,
+	view: RecordView,
+): Promise<Record<RecordPage, RecordView>> {
+	return postMethod(`${API}.save_view`, { page, view })
 }
 
 export function getFacilities(): Promise<Facility[]> {

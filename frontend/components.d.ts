@@ -80,6 +80,8 @@ declare module 'vue' {
     NavLink: typeof import('./src/components/layout/NavLink.vue')['default']
     NotificationBell: typeof import('./src/components/dashboard/NotificationBell.vue')['default']
     QuotationPanel: typeof import('./src/components/dashboard/QuotationPanel.vue')['default']
+    RecordCard: typeof import('./src/components/dashboard/RecordCard.vue')['default']
+    RecordList: typeof import('./src/components/dashboard/RecordList.vue')['default']
     RegionPicker: typeof import('./src/components/dashboard/RegionPicker.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
@@ -88,5 +90,6 @@ declare module 'vue' {
     TheHeader: typeof import('./src/components/layout/TheHeader.vue')['default']
     ThemeToggle: typeof import('./src/components/layout/ThemeToggle.vue')['default']
     TransferForm: typeof import('./src/components/dashboard/TransferForm.vue')['default']
+    ViewSwitch: typeof import('./src/components/dashboard/ViewSwitch.vue')['default']
   }
 }
