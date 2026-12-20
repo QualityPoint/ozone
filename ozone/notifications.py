@@ -4,11 +4,12 @@ that user's language. Written by document hooks (hooks.py doc_events) when Ozone
 
 - a quotation sent to them (Open), or sent again revised (Revised), waiting for their answer;
 - a Service Request they are asked to clarify;
+- a contract offered to them (Open), or offered again revised (Revised), waiting for their answer (task CON-S020);
 - a contract issued (submitted), asking for its payment when it is Awaiting Payment;
 - a payment received against a contract (its Payment Entry submitted);
 - a bank transfer they reported, refused by Accounts with a reason (task CON-S019).
 
-No renewal alert until the contract's renewal is built (CON-S018)."""
+A renewal is a contract like another: it has no alert of its own (CON-P023)."""
 
 import frappe
 from frappe import _
@@ -72,6 +73,21 @@ def quotation_sent(quotation, method=None):
 	for status, message in (("Open", sent), ("Revised", revised)):
 		if _became(quotation, "status", status):
 			notify(quotation.quotation_to, quotation.party_name, quotation.doctype, quotation.name, message)
+
+
+def contract_offered(contract, method=None):
+	"""Service Contract on_update: offered to the client (Open), or offered again revised after their revision
+	request (Revised), waiting for their answer (CON-P016 rule 1, task CON-S020; Mockup 13 Board 4)."""
+
+	def offered(lang: str) -> str:
+		return _("Contract {0} is ready for your answer.", lang=lang).format(contract.name)
+
+	def revised(lang: str) -> str:
+		return _("Contract {0} was revised and is ready for your answer.", lang=lang).format(contract.name)
+
+	for status, message in (("Open", offered), ("Revised", revised)):
+		if contract.docstatus == 0 and _became(contract, "status", status):
+			notify("Customer", contract.customer, contract.doctype, contract.name, message)
 
 
 def clarification_asked(request, method=None):

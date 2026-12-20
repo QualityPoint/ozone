@@ -76,6 +76,8 @@ export default {
 			pay: "Pay to have your contract take effect",
 			transfer_review: "Your bank transfer is under review",
 			sign: "Sign your contract",
+			contract: "Answer your contract",
+			revisedContract: "Answer your revised contract",
 			quotation: "Answer your quotation",
 			revised: "Answer your revised quotation",
 			clarification: "Ozone's team asked you a question",
@@ -230,10 +232,50 @@ export default {
 		},
 		paymentDetails: "Payment details",
 		intro:
-			"Your contracts with Ozone: each follows a quotation you accepted, with its service, facility, period and amount.",
+			"Your contracts with Ozone: each follows a quotation you accepted, or Ozone's team offers it to you directly for your answer, with its service, facility, period and amount.",
 		none: "No contracts yet. A contract follows a quotation you accept: see",
 		preparing: "Contract being prepared",
 		details: "Quotation details",
+		/** A contract Ozone's team offers (ozone/portal/contracts.py: _offer; Mockup 13): its card and its answer. */
+		offer: {
+			amount: "Amount",
+			period: "Period",
+			renews: "Renews",
+			show: "Offer and conversation",
+			decide: "Your answer",
+			decideHint:
+				"Accept the contract, ask Ozone's team to revise it, or reject it.",
+			accept: "Accept",
+			revise: "Ask for a revision",
+			reject: "Reject",
+			acceptConfirm: "Accept this contract for",
+			questionMark: "?",
+			acceptNext: "Ozone's team then issues it, and you pay and sign it here.",
+			reviseLabel: "What should Ozone's team change?",
+			reviseHint:
+				"Required. Ozone's team reads it and sends you a revised contract.",
+			reviseSend: "Send the request",
+			rejectTitle: "Reject the contract",
+			rejectLabel: "Why do you reject it?",
+			rejectHint:
+				"Rejecting is final: to go on later, you raise a new request.",
+			/** Where the contract stands (utils/quotation: quotationNotice); a date follows answerBy and expiredOn. */
+			notices: {
+				revised:
+					"Ozone's team revised this contract as you asked: their message is in the conversation below.",
+				answerBy: "Answer it by",
+				revisionRequested:
+					"You asked for a revision. Ozone's team is revising the contract and will send it to you again.",
+				accepted:
+					"You accepted this contract. Ozone's team issues it next; you'll pay and sign it here.",
+				/** rejected, or expiredOn + date + expiredAfter, then the link newRequest and fullStop */
+				rejected: "You rejected this contract. It is final: to go on,",
+				expiredOn: "This contract expired on",
+				expiredAfter: "before you answered. To go on,",
+				newRequest: "raise a new request",
+				fullStop: ".",
+			},
+		},
 		/** The contract as it prints, and the producer's signature on it (ozone/portal/contracts.py). */
 		document: {
 			view: "View contract",

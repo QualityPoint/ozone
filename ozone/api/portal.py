@@ -162,6 +162,19 @@ def get_contract_print(name: str) -> dict:
 
 
 @frappe.whitelist(methods=["POST"])
+def decide_contract(name: str, decision: str, comment: str | None = None) -> list[dict]:
+	"""Answer an Open or Revised contract offered to the producer: accept it, ask for a revision or reject it (the last
+	two with a message); the contracts again."""
+	return contracts.decide_contract(require_producer(), name, decision, comment)
+
+
+@frappe.whitelist(methods=["GET"])
+def get_contract_thread(name: str) -> dict:
+	"""An offered contract's conversation with Ozone's team and its status."""
+	return contracts.get_contract_thread(require_producer(), name)
+
+
+@frappe.whitelist(methods=["POST"])
 def sign_contract(name: str, signee: str, signature: str) -> list[dict]:
 	"""Sign an issued contract: its drawn signature (a PNG data URL) and the signee's name; the contracts again."""
 	return contracts.sign_contract(require_producer(), name, signee, signature)

@@ -175,8 +175,11 @@ doc_events = {
 	"Service Quotation": {"on_update": "ozone.notifications.quotation_sent"},
 	# naqel works the request by status, never submitted (task CON-S003)
 	"Service Request": {"on_update": "ozone.notifications.clarification_asked"},
-	# No renewal alert until the contract's renewal (CON-S018)
-	"Service Contract": {"on_submit": "ozone.notifications.contract_issued"},
+	# An offered contract waits for the client's answer (task CON-S020); a submitted one is issued
+	"Service Contract": {
+		"on_update": "ozone.notifications.contract_offered",
+		"on_submit": "ozone.notifications.contract_issued",
+	},
 	# The contract's payment received, or the bank transfer the client reported refused (CON-S019)
 	"Payment Entry": {
 		"on_submit": "ozone.notifications.payment_received",

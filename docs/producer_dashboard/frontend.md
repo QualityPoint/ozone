@@ -37,7 +37,7 @@ The overview (`get_overview`, kept in `stores/dashboard.ts`) is organised around
 
 - **the next step**, beside the title: the most pressing of `next_steps` (a contract to pay, with what is still to
   pay, landing on its payment panel, or on its transfer form when it can't be paid online; a bank transfer under
-  review; a contract to sign, opening it; a quotation to answer;
+  review; a contract to sign, opening it; a contract or a quotation to answer;
   a clarification to give; a first facility or request), or "up to date";
 - **the journey**: Facility → Request → Quotation → Contract, each card counting up to its page's count, with its
   latest record and status, and opening its page (`JourneyStage.vue`);

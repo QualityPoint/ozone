@@ -10,6 +10,7 @@ nothing is e-mailed.
 | --- | --- | --- |
 | A quotation sent to the producer (Open), waiting for its answer | Service Quotation `on_update`: `quotation_sent` | Quotations |
 | A quotation sent again revised (Revised) after the producer asked for a revision, with its own message (CON-P008 rule 1) | Service Quotation `on_update`: `quotation_sent` | Quotations |
+| A contract offered to the producer (Open), or offered again revised (Revised) after the producer asked for a revision, waiting for its answer (CON-P016 rule 1, task CON-S020) | Service Contract `on_update`: `contract_offered` (a draft whose status became Open or Revised) | Contracts |
 | A Service Request it is asked to clarify | Service Request `on_update` (never submitted: naqel works it by status): `clarification_asked` | Requests |
 | A contract issued (submitted); Awaiting Payment, it asks to be paid ("Contract {0} is issued: pay to have it take effect.") | Service Contract `on_submit`: `contract_issued` | Contracts |
 | A payment received against a contract: each Service Contract in the Payment Entry's references, with the amount allocated to it | Payment Entry `on_submit` (Receive only): `payment_received` | Contracts |

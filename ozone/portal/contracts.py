@@ -9,7 +9,7 @@ import json
 
 import frappe
 from frappe import _
-from frappe.utils import flt
+from frappe.utils import cstr, flt
 from naqel.utils.contract.contract_status import AWAITING_PAYMENT
 from naqel.utils.contract.payment import (
 	received_payment,
@@ -34,18 +34,27 @@ from naqel.utils.contract.transfer import (
 from naqel.utils.contract.transfer import (
 	report_transfer as report_contract_transfer,
 )
+from naqel.utils.offer import (
+	AWAITING_CLIENT,
+	CLIENT_STATUSES,
+	NEEDS_MESSAGE,
+	is_past_valid_till,
+)
 from naqel.utils.service_term import (
 	has_end_date,
 )
 
 from ozone.locales import current_locale, localized_path
-from ozone.portal import own_doc, status_color
+from ozone.portal import comments, own_doc, status_color
 from ozone.producer import owned_names
 
 CONTRACT = "Service Contract"
 # The dashboard's Contracts page (frontend/src/config/site.ts: dashboardPath and its "contracts" page)
 CONTRACTS_PAGE = "/dashboard/contracts"
 HIDDEN_STATUSES = ("Draft", "Cancelled")
+# A draft contract the client is offered (one that prices itself, a renewal among them) and answers: Open, Revised,
+# then Revision Requested, Accepted, Rejected or Expired; once submitted it is a contract, not an offer (CON-P006)
+OFFER_STATUSES = tuple(status for status in CLIENT_STATUSES if status != "Contract")
 # Paid, waiting for the producer's signature (naqel's contract_status.get_submitted_status)
 UNSIGNED = "Unsigned"
 CONTRACT_FIELDS = [
@@ -74,6 +83,10 @@ CONTRACT_FIELDS = [
 	"signee",
 	"signed_on",
 	"letter_head",
+	# What an offered contract shows and is answered by (CON-P006; task CON-S020)
+	"valid_till",
+	"rejection_reason",
+	"renewal_of",
 ]
 
 
@@ -138,7 +151,7 @@ def get_contracts(producer: frappe._dict) -> list[dict]:
 				quotation=None,
 				service_type=request.service_type,
 				facility=request.facility,
-				amount=flt(contract.net_total) if contract else 0,
+				amount=_amount(contract) if contract else 0,
 				currency=contract.currency if contract else None,
 				start_date=request.start_date,
 				end_date=request.end_date,
@@ -162,7 +175,7 @@ def get_contracts(producer: frappe._dict) -> list[dict]:
 				quotation=None,
 				service_type=None,
 				facility=None,
-				amount=flt(contract.net_total),
+				amount=_amount(contract),
 				currency=contract.currency,
 				start_date=contract.start_date,
 				end_date=contract.end_date,
@@ -176,6 +189,32 @@ def get_contracts(producer: frappe._dict) -> list[dict]:
 def _shown(contract) -> bool:
 	"""Issued: not a Draft, nor Cancelled."""
 	return contract.status not in HIDDEN_STATUSES
+
+
+def is_offer(contract) -> bool:
+	"""A draft contract the client is offered, in one of the offer statuses (CON-P006 rule 3)."""
+	return contract.docstatus == 0 and contract.status in OFFER_STATUSES
+
+
+def awaits_answer(contract) -> bool:
+	"""An offer Open, or Revised after a revision request, and within its Valid Till, past which naqel refuses an
+	answer though its daily job may not have marked it Expired yet (as quotations.awaits_answer)."""
+	return is_offer(contract) and contract.status in AWAITING_CLIENT and not is_past_valid_till(contract)
+
+
+def _shown_status(contract) -> str:
+	"""The status the producer reads: an offer past its Valid Till reads as Expired, with that status's colour, though
+	naqel's daily job may not have marked it yet (set_expired_status)."""
+	if is_offer(contract) and contract.status in AWAITING_CLIENT and not awaits_answer(contract):
+		return "Expired"
+	return contract.status
+
+
+def _amount(contract) -> float:
+	"""What the contract asks: an offer its total to pay, the others their net total."""
+	if is_offer(contract):
+		return flt(contract.rounded_total) or flt(contract.grand_total)
+	return flt(contract.net_total)
 
 
 def issued_contracts(document_type: str, names: list[str]) -> dict:
@@ -218,16 +257,32 @@ def _contract(contract) -> dict:
 	"""A contract as the producer sees it. One waiting for the producer's signature can be signed (can_sign); a signed
 	one says by whom and when. `payment` while it is Awaiting Payment (_payment); `payment_received` once what its
 	Service requires is paid and only the signature is missing (Mockup 11 Board 3)."""
+	shown = _shown_status(contract)
 	return {
 		"name": contract.name,
 		"status": contract.status,
-		"status_label": _(contract.status),
-		"status_color": status_color("Service Contract", contract.status),
+		"status_label": _(shown),
+		"status_color": status_color("Service Contract", shown),
 		"contract_date": contract.contract_date,
 		"can_sign": can_sign(contract),
 		"signed": bool(contract.is_signed) and {"signee": contract.signee, "signed_on": contract.signed_on},
 		"payment": _payment(contract) if contract.status == AWAITING_PAYMENT else None,
 		"payment_received": contract.status == UNSIGNED and required_payment(contract) > 0,
+		"offer": _offer(contract),
+	}
+
+
+def _offer(contract) -> dict | None:
+	"""A contract offered to the client (is_offer; Mockup 13): `{can_decide, valid_till, renewal_of, reason}`.
+	`can_decide` while it awaits the answer (awaits_answer); `reason` a Rejected one's, naqel's Rejection Reason, as
+	a quotation's (CON-S012); `renewal_of` the contract it renews, for "Renews ..." (CON-P023)."""
+	if not is_offer(contract):
+		return None
+	return {
+		"can_decide": awaits_answer(contract),
+		"valid_till": contract.valid_till,
+		"renewal_of": contract.renewal_of or None,
+		"reason": (contract.rejection_reason or None) if contract.status == "Rejected" else None,
 	}
 
 
@@ -336,6 +391,36 @@ def report_transfer(
 	contract = _own_contract(producer, name)
 	report_contract_transfer(contract.name, number, date, amount, file_url)
 	return get_contracts(producer)
+
+
+def decide_contract(
+	producer: frappe._dict, name: str, decision: str, comment: str | None = None
+) -> list[dict]:
+	"""Answer an Open or Revised contract offered to the producer: accept it, ask for a revision or reject it (CON-P006
+	rule 3, task CON-S020), as `quotations.decide_quotation`. naqel's set_client_decision validates the answer and
+	writes its message as the one comment. `get_contracts` again."""
+	contract = _own_offer(producer, name)
+	message = cstr(comment).strip() if decision in NEEDS_MESSAGE else None
+	if message and len(message) > comments.LIMIT:
+		frappe.throw(_("Keep your answer under {0} characters.").format(comments.LIMIT))
+	contract.set_client_decision(decision, message)
+	return get_contracts(producer)
+
+
+def get_contract_thread(producer: frappe._dict, name: str) -> dict:
+	"""What an offered contract's conversation refreshes: the comments, and the status (an answer given, or the
+	contract sent again, changes what the card shows)."""
+	contract = _own_offer(producer, name)
+	return {"status": contract.status, "can_reply": False, "comments": comments.thread(contract)}
+
+
+def _own_offer(producer: frappe._dict, name: str):
+	"""One of the producer's contracts offered to it (is_offer), or PermissionError: an issued contract is answered no
+	more."""
+	contract = _own_contract(producer, name)
+	if not is_offer(contract):
+		frappe.throw(_("Not permitted."), frappe.PermissionError)
+	return contract
 
 
 def _own_contract(producer: frappe._dict, name: str):

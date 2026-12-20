@@ -76,6 +76,8 @@ export default {
 			pay: "ادفع ليسري عقدك",
 			transfer_review: "حوالتك المصرفية قيد المراجعة",
 			sign: "وقّع عقدك",
+			contract: "ردّ على عقدك",
+			revisedContract: "ردّ على عقدك المعدَّل",
 			quotation: "ردّ على عرض السعر",
 			revised: "ردّ على عرض السعر المعدَّل",
 			clarification: "فريق أوزون أرسل لك استفسارًا",
@@ -225,10 +227,45 @@ export default {
 		},
 		paymentDetails: "تفاصيل الدفع",
 		intro:
-			"عقودك مع أوزون: يأتي كل عقد بعد عرض سعر قبلته، مع خدمته ومنشأته ومدته ومبلغه.",
+			"عقودك مع أوزون: يأتي كل عقد بعد عرض سعر قبلته، أو يعرضه عليك فريق أوزون مباشرة لتردّ عليه، مع خدمته ومنشأته ومدته ومبلغه.",
 		none: "لا توجد عقود بعد. يأتي العقد بعد عرض سعر تقبله: انظر",
 		preparing: "العقد قيد الإعداد",
 		details: "تفاصيل عرض السعر",
+		/** A contract Ozone's team offers (ozone/portal/contracts.py: _offer; Mockup 13): its card and its answer. */
+		offer: {
+			amount: "المبلغ",
+			period: "المدة",
+			renews: "يجدّد",
+			show: "العرض والمحادثة",
+			decide: "ردك",
+			decideHint: "اقبل العقد، أو اطلب من فريق أوزون تعديله، أو ارفضه.",
+			accept: "قبول",
+			revise: "اطلب تعديلًا",
+			reject: "رفض",
+			acceptConfirm: "هل تقبل هذا العقد بمبلغ",
+			questionMark: "؟",
+			acceptNext: "يُصدره فريق أوزون بعد ذلك، وتدفع وتوقّعه هنا.",
+			reviseLabel: "ما الذي يجب أن يغيّره فريق أوزون؟",
+			reviseHint: "مطلوب. يقرؤه فريق أوزون ويرسل لك عقدًا معدَّلًا.",
+			reviseSend: "إرسال الطلب",
+			rejectTitle: "رفض العقد",
+			rejectLabel: "لماذا ترفضه؟",
+			rejectHint: "الرفض نهائي: للمتابعة لاحقًا، تقدّم طلبًا جديدًا.",
+			/** Where the contract stands (utils/quotation: quotationNotice); a date follows answerBy and expiredOn. */
+			notices: {
+				revised: "عدّل فريق أوزون العقد كما طلبت: رسالتهم في المحادثة أدناه.",
+				answerBy: "ردّ عليه قبل",
+				revisionRequested:
+					"طلبت تعديلًا. يعدّل فريق أوزون العقد وسيرسله إليك مجددًا.",
+				accepted: "قبلت هذا العقد. يُصدره فريق أوزون تاليًا، وتدفع وتوقّعه هنا.",
+				/** rejected, or expiredOn + date + expiredAfter, then the link newRequest and fullStop */
+				rejected: "رفضت هذا العقد. وهذا نهائي: للمتابعة،",
+				expiredOn: "انتهت صلاحية هذا العقد في",
+				expiredAfter: "قبل أن تردّ. للمتابعة،",
+				newRequest: "قدّم طلبًا جديدًا",
+				fullStop: ".",
+			},
+		},
 		/** The contract as it prints, and the producer's signature on it (ozone/portal/contracts.py). */
 		document: {
 			view: "عرض العقد",

@@ -1,6 +1,6 @@
 """The dashboard's first page (docs/producer_dashboard/api.md): the producer, how many records it has, what waits for
-it (next steps: a contract to pay or its transfer under review, a contract to sign, a quotation to answer, new
-or revised, a clarification to give), where each stage of its journey stands (facility, request,
+it (next steps: a contract to pay or its transfer under review, a contract to sign, a contract or a quotation to
+answer, new or revised, a clarification to give), where each stage of its journey stands (facility, request,
 quotation, contract: the latest of each) and its latest contracts. The counts are those each page lists."""
 
 import frappe
@@ -95,7 +95,7 @@ def get_overview(producer: frappe._dict) -> dict:
 
 def _next_steps(facilities, requests, quotations, contracts) -> list[dict]:
 	"""What waits for the producer, the most pressing first (a contract to pay or its transfer under review, a contract
-	to sign, a quotation to answer, new or revised, a clarification; a request just sent is Ozone's team's, CON-P014):
+	to sign, a contract or a quotation to answer, new or revised, a clarification; a request just sent is Ozone's team's, CON-P014):
 	`{kind, section, name, title,
 	facility}`, and a contract's or quotation's `amount` and `currency`. A new producer is pointed to its first
 	facility, then to its first request."""
@@ -112,6 +112,20 @@ def _next_steps(facilities, requests, quotations, contracts) -> list[dict]:
 		}
 		for entry in contracts
 		if entry["contract"] and entry["contract"]["can_sign"]
+	]
+	steps += [
+		{
+			# A revised contract has its own step, as a revised quotation does (Mockup 13 Board 4; task CON-S020)
+			"kind": "revisedContract" if entry["contract"]["status"] == "Revised" else "contract",
+			"section": "contracts",
+			"name": entry["contract"]["name"],
+			"title": entry["service_title"],
+			"facility": entry["facility_title"],
+			"amount": entry["amount"],
+			"currency": entry["currency"],
+		}
+		for entry in contracts
+		if entry["contract"] and entry["contract"]["offer"] and entry["contract"]["offer"]["can_decide"]
 	]
 	steps += [
 		{

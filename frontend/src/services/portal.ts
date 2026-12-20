@@ -36,6 +36,8 @@ export type NextStepKind =
 	| "sign"
 	| "pay"
 	| "transfer_review"
+	| "contract"
+	| "revisedContract"
 	| "quotation"
 	| "revised"
 	| "clarification"
@@ -50,7 +52,7 @@ export interface NextStep {
 	name?: string
 	title?: string
 	facility?: string
-	/** A quotation to answer, or what a contract still asks to be paid. */
+	/** A contract or quotation to answer, or what a contract still asks to be paid. */
 	amount?: number
 	currency?: string
 }
@@ -676,7 +678,19 @@ export interface ContractEntry {
 		payment: ContractPayment | null
 		/** What its Service requires is paid, and only the signature is missing. */
 		payment_received: boolean
+		/** Offered to the client, a draft it answers (Mockup 13; task CON-S020); null once issued. */
+		offer: ContractOffer | null
 	} | null
+}
+
+/** A contract offered to the client: its answer is open while `can_decide` (Open or Revised, within its Valid Till). */
+export interface ContractOffer {
+	can_decide: boolean
+	valid_till: string | null
+	/** The contract it renews, for "Renews …" (CON-P023). */
+	renewal_of: string | null
+	/** A Rejected one's reason, the client's or recorded on its behalf. */
+	reason: string | null
 }
 
 /** A bank transfer reported for a contract: under review, or refused. */
@@ -790,6 +804,20 @@ export function decideQuotation(
 	comment: string,
 ): Promise<QuotationDetail> {
 	return postMethod(`${API}.decide_quotation`, { name, decision, comment })
+}
+
+/** Answer a contract offered to the client (naqel's CLIENT_DECISIONS, as a quotation's); the contracts again. */
+export function decideContract(
+	name: string,
+	decision: QuotationDecision,
+	comment: string,
+): Promise<ContractEntry[]> {
+	return postMethod(`${API}.decide_contract`, { name, decision, comment })
+}
+
+/** An offered contract's conversation and status, as its card refreshes them. */
+export function getContractThread(name: string): Promise<QuotationThread> {
+	return getMethod(`${API}.get_contract_thread`, { name })
 }
 
 /** A quotation's conversation and status, as its panel refreshes them. */

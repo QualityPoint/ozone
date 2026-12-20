@@ -113,67 +113,14 @@
         </span>
       </BaseNotice>
 
-      <!-- The producer's answer (Board 2): chosen first; asking for a revision and rejecting each open their own box,
-           whose message naqel requires (its refusal shows under the box) -->
-      <div v-if="quotation.can_decide" class="mt-4 rounded-2xl border-2 border-brand-green/40 p-5 dark:border-brand-leaf/40">
-        <template v-if="!choosing">
-          <p class="font-extrabold text-site-heading">{{ t("dashboard.quotations.decide") }}</p>
-          <p class="mt-1 text-caption text-site-muted">{{ t("dashboard.quotations.decideHint") }}</p>
-          <div class="mt-4 flex flex-wrap gap-3">
-            <BaseButton @click="choose('Accepted')">
-              <LucideCheck class="size-4" aria-hidden="true" />
-              {{ t("dashboard.quotations.accept") }}
-            </BaseButton>
-            <BaseButton variant="outline" @click="choose('Revision Requested')">
-              <LucidePencil class="size-4" aria-hidden="true" />
-              {{ t("dashboard.quotations.revise") }}
-            </BaseButton>
-            <BaseButton variant="outline" @click="choose('Rejected')">
-              <LucideX class="size-4" aria-hidden="true" />
-              {{ t("dashboard.quotations.reject") }}
-            </BaseButton>
-          </div>
-        </template>
-        <!-- Accept: confirmed with the amount -->
-        <div v-else-if="choosing === 'Accepted'" class="flex flex-wrap items-center gap-3">
-          <span class="text-caption text-site-text">{{ t("dashboard.quotations.acceptConfirm") }} {{ money(amounts.rounded_total) }}{{ t("dashboard.quotations.questionMark") }}</span>
-          <BaseButton :loading="busy" @click="decide('Accepted')">{{ t("dashboard.quotations.accept") }}</BaseButton>
-          <BaseButton variant="outline" :disabled="busy" @click="choose(null)">{{ t("dashboard.cancel") }}</BaseButton>
-          <p v-if="decisionError" class="basis-full text-caption font-bold text-brand-red dark:text-brand-red-300">{{ decisionError }}</p>
-        </div>
-        <!-- Ask for a revision, or reject: the message -->
-        <template v-else>
-          <p class="font-extrabold text-site-heading">
-            {{ choosing === "Rejected" ? t("dashboard.quotations.rejectTitle") : t("dashboard.quotations.revise") }}
-          </p>
-          <label :for="commentId" class="mb-1.5 mt-3 block text-caption font-bold text-site-heading">
-            {{ choosing === "Rejected" ? t("dashboard.quotations.rejectLabel") : t("dashboard.quotations.reviseLabel") }}
-          </label>
-          <textarea
-            :id="commentId"
-            v-model="comment"
-            rows="3"
-            maxlength="4000"
-            :aria-describedby="hintId"
-            :aria-invalid="decisionError ? 'true' : undefined"
-            :class="[
-              'block w-full rounded-2xl border-2 bg-site-bg px-4 py-3 text-body text-site-text transition',
-              'focus:border-brand-green focus:outline-none focus:ring-4 focus:ring-brand-leaf/25 dark:focus:border-brand-leaf',
-              decisionError ? 'border-brand-red' : 'border-site-line',
-            ]"
-          />
-          <p v-if="decisionError" class="mt-1.5 text-caption font-bold text-brand-red dark:text-brand-red-300">{{ decisionError }}</p>
-          <p :id="hintId" class="mt-1.5 text-caption text-site-muted">
-            {{ choosing === "Rejected" ? t("dashboard.quotations.rejectHint") : t("dashboard.quotations.reviseHint") }}
-          </p>
-          <div class="mt-4 flex flex-wrap gap-3">
-            <BaseButton :variant="choosing === 'Rejected' ? 'accent' : 'primary'" :loading="busy" @click="decide(choosing)">
-              {{ choosing === "Rejected" ? t("dashboard.quotations.reject") : t("dashboard.quotations.reviseSend") }}
-            </BaseButton>
-            <BaseButton variant="outline" :disabled="busy" @click="choose(null)">{{ t("dashboard.cancel") }}</BaseButton>
-          </div>
-        </template>
-      </div>
+      <!-- The producer's answer (Board 2), shared with a contract's (OfferAnswer) -->
+      <OfferAnswer
+        v-if="quotation.can_decide"
+        prefix="dashboard.quotations"
+        :amount="money(amounts.rounded_total)"
+        :start="start"
+        :submit="answer"
+      />
 
       <!-- The conversation with the team, read only: the producer's comments are its answers' messages -->
       <h3 class="mt-6 flex items-center gap-2 text-caption font-bold text-site-heading">
@@ -186,22 +133,19 @@
 </template>
 
 <script lang="ts" setup>
-import { computed, onMounted, ref, useId, watch } from "vue"
+import { computed, onMounted, ref } from "vue"
 import { useI18n } from "vue-i18n"
 import LucideArrowRight from "~icons/lucide/arrow-right"
-import LucideCheck from "~icons/lucide/check"
 import LucideChevronDown from "~icons/lucide/chevron-down"
 import LucideContainer from "~icons/lucide/container"
 import LucideFileBarChart from "~icons/lucide/file-bar-chart"
 import LucideMessageSquare from "~icons/lucide/message-square"
-import LucidePencil from "~icons/lucide/pencil"
 import LucideRepeat from "~icons/lucide/repeat"
 import LucideTruck from "~icons/lucide/truck"
-import LucideX from "~icons/lucide/x"
 
-import BaseButton from "@/components/base/BaseButton.vue"
 import BaseNotice from "@/components/base/BaseNotice.vue"
 import CommentThread from "@/components/dashboard/CommentThread.vue"
+import OfferAnswer from "@/components/dashboard/OfferAnswer.vue"
 import { refusal } from "@/composables/useFormSubmit"
 import { dashboardPath, localePath } from "@/config/site"
 import {
@@ -220,12 +164,7 @@ import {
 	formatDate,
 	formatMoney,
 } from "@/utils/format"
-import {
-	isFinal,
-	needsMessage,
-	noticeKind,
-	quotationNotice,
-} from "@/utils/quotation"
+import { isFinal, noticeKind, quotationNotice } from "@/utils/quotation"
 
 const props = defineProps<{
 	name: string
@@ -238,25 +177,12 @@ const emit = defineEmits<{
 }>()
 
 const { t, locale } = useI18n()
-const commentId = useId()
-const hintId = useId()
 const quotation = ref<QuotationDetail | null>(null)
 const failed = ref("")
-const comment = ref("")
-/** The answer being given: Accept's confirmation, or the box of a revision request or a rejection. */
-const choosing = ref<QuotationDecision | null>(null)
-const decisionError = ref("")
-const busy = ref(false)
 /** Reloads the conversation after an answer (its comment joins it). */
 const threadKey = ref(0)
 
-watch(
-	() => props.start,
-	(start) => start && choose(start.decision),
-)
-
 onMounted(async () => {
-	if (props.start) choosing.value = props.start.decision
 	try {
 		quotation.value = await getQuotation(props.name)
 	} catch (error) {
@@ -355,29 +281,10 @@ async function loadThread() {
 	return thread
 }
 
-/** Opens an answer (its confirmation or its box), or goes back to the three. */
-function choose(decision: QuotationDecision | null) {
-	choosing.value = decision
-	comment.value = ""
-	decisionError.value = ""
-}
-
-/** Sends the answer. A missing message is naqel's to refuse: its words show under the box, which stays open. */
-async function decide(decision: QuotationDecision) {
-	busy.value = true
-	try {
-		quotation.value = await decideQuotation(
-			props.name,
-			decision,
-			needsMessage(decision) ? comment.value.trim() : "",
-		)
-		choose(null)
-		threadKey.value++
-		emit("decided", quotation.value)
-	} catch (error) {
-		decisionError.value = refusal(error, t)
-	} finally {
-		busy.value = false
-	}
+/** Sends the producer's answer; the panel shows the quotation's new status and the list follows (`decided`). */
+async function answer(decision: QuotationDecision, message: string) {
+	quotation.value = await decideQuotation(props.name, decision, message)
+	threadKey.value++
+	emit("decided", quotation.value)
 }
 </script>

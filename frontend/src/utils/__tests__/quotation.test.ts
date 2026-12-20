@@ -86,3 +86,61 @@ describe("noticeKind", () => {
 		expect(noticeKind("expired")).toBe("neutral")
 	})
 })
+
+describe("a contract's offer", () => {
+	// The words OfferAnswer reads under its prefix, and the notice each status leads to (ContractOffer)
+	const ANSWER = [
+		"decide",
+		"decideHint",
+		"accept",
+		"revise",
+		"reject",
+		"acceptConfirm",
+		"questionMark",
+		"reviseLabel",
+		"reviseHint",
+		"reviseSend",
+		"rejectTitle",
+		"rejectLabel",
+		"rejectHint",
+	]
+	const NOTICES = [
+		"revised",
+		"answerBy",
+		"revisionRequested",
+		"accepted",
+		"rejected",
+		"expiredOn",
+		"expiredAfter",
+		"newRequest",
+		"fullStop",
+	]
+
+	it("has every answer word and notice, in each language", () => {
+		for (const messages of [en, ar]) {
+			const offer = messages.dashboard.contracts.offer as unknown as Record<
+				string,
+				unknown
+			>
+			for (const key of ANSWER) expect(offer[key], key).toBeTruthy()
+			const notices = offer.notices as Record<string, string>
+			for (const key of NOTICES) expect(notices[key], key).toBeTruthy()
+		}
+	})
+
+	it("says the same of a contract as of a quotation for every status", () => {
+		for (const [status, notice] of [
+			["Revision Requested", "revisionRequested"],
+			["Accepted", "accepted"],
+			["Rejected", "rejected"],
+			["Expired", "expired"],
+		] as const) {
+			expect(quotationNotice(status, false)).toBe(notice)
+		}
+		expect(quotationNotice("Revised", true)).toBe("revised")
+		expect(quotationNotice("Open", true)).toBeNull()
+		// Past its Valid Till, an awaiting contract reads as expired
+		expect(quotationNotice("Open", false)).toBe("expired")
+		expect(quotationNotice("Revised", false)).toBe("expired")
+	})
+})
