@@ -20,6 +20,7 @@ from naqel.naqel_contracting.doctype.service_quotation.service_quotation import 
 	NEEDS_MESSAGE,
 	ServiceQuotation,
 )
+from naqel.utils.collection_frequency import frequency_values
 from naqel.utils.request_status import (
 	EXPIRED,
 	WITHDRAWN,
@@ -224,13 +225,14 @@ def _collection(row) -> dict:
 		else None
 	) or frappe._dict()
 	deploys = cint(row.requires_container_deployment) and row.collection_container_type
+	frequency = frequency_values(row.collection_frequency)
 	return {
 		"waste_type": _(row.waste_type or ""),
 		"mechanism": _(mechanism.collection_mechanism_name or row.collection_mechanism or ""),
 		"description": _(mechanism.description or ""),
-		"count": cint(row.collection_count) or 1,
-		"period_count": cint(row.collection_period_count) or 1,
-		"period_uom": row.collection_period_uom or "Day",
+		"count": cint(frequency.collection_count) or 1,
+		"period_count": cint(frequency.collection_period_count) or 1,
+		"period_uom": frequency.collection_period_uom or "Day",
 		"container": {
 			"container_type": _(row.collection_container_type),
 			"count": cint(row.collection_container_count),

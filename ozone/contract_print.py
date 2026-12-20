@@ -12,6 +12,7 @@ from pathlib import Path
 
 import frappe
 from frappe.utils import cint, flt, getdate, money_in_words, strip_html
+from naqel.utils.collection_frequency import frequency_values
 from naqel.utils.location.regions.lookup import (
 	region_at_level,
 )
@@ -174,15 +175,16 @@ def _rows(doc, facility) -> list[dict]:
 	rows = []
 	for row in doc.get("containers") or []:
 		collection = collection_of.get(row.waste_type or "") or frappe._dict()
+		frequency = frequency_values(collection.collection_frequency)
 		rows.append(
 			{
 				"container": frappe._(row.container_type),
 				"count": cint(row.container_count),
 				"coordinates": coordinates,
 				"frequency": _frequency(
-					cint(collection.collection_count),
-					cint(collection.collection_period_count),
-					collection.collection_period_uom,
+					cint(frequency.collection_count),
+					cint(frequency.collection_period_count),
+					frequency.collection_period_uom,
 				),
 				"amount": flt(row.amount),
 				"area": area,
