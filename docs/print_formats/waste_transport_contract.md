@@ -14,8 +14,8 @@ The Madinah Regional Municipality's standard contract for transporting non-hazar
 
 `ozone/contract_print.py: waste_transport_contract(doc)` (registered in `hooks.py: jinja`) prepares everything in Arabic, whoever prints:
 
-- **Producer (first party):** the quotation's party and contact; its commercial registration, national ID and tax number from the **facility's credentials**, matched by the document type's name (سجل / هوية / ضريب…).
-- **Transporter (second party):** the Company; its MWAN license, municipal license and the municipality's qualification certificate (numbers and expiry dates) from the **Company's credentials** (موان / بلدي / تأهيل…). The footer carries the Company's address, registration, tax number, email and phone.
+- **Producer (first party):** the quotation's party, and its facility's location (street, district and city: never a billing address); its commercial registration, national ID and tax number from the **facility's credentials**, matched by the document type's name (سجل / هوية / ضريب…).
+- **Transporter (second party):** the Company; its MWAN license, municipal license and the municipality's qualification certificate (numbers and expiry dates) from the **Company's credentials** (موان / بلدي / تأهيل…). The footer carries the Company's registration and tax number. Neither party shows an address or a contact line: a quotation carries none (naqel CON-P027, task CON-S045).
 - **Municipality:** the facility's region's Municipality-level region.
 - **Hijri dates:** `hijridate`.
 

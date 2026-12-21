@@ -11,7 +11,7 @@ from functools import cache
 from pathlib import Path
 
 import frappe
-from frappe.utils import cint, flt, getdate, money_in_words, strip_html
+from frappe.utils import cint, flt, getdate, money_in_words
 from naqel.utils.collection_frequency import frequency_values
 from naqel.utils.location.regions.lookup import (
 	region_at_level,
@@ -194,14 +194,16 @@ def _rows(doc, facility) -> list[dict]:
 
 
 def _first_party(doc, facility) -> dict:
-	"""The producer: the quotation's party, its facility's documents, its contact."""
+	"""The producer: the quotation's party and its facility's location and documents. No contact: a quotation carries
+	none, and the print shows none (CON-P027 rule 5)."""
 	party = (
 		frappe.db.get_value(doc.quotation_to, doc.party_name, ["*"], as_dict=True)
 		if doc.quotation_to and doc.party_name
 		else frappe._dict()
 	)
 	documents = _documents("Facility", doc.facility) if doc.facility else {}
-	address = strip_html(doc.customer_address_display or "").strip() or ", ".join(
+	# The facility's street, district and city: never a billing address
+	address = ", ".join(
 		part for part in (facility.get("street"), facility.get("district"), facility.get("city")) if part
 	)
 	return {
@@ -210,22 +212,16 @@ def _first_party(doc, facility) -> dict:
 		"commercial_registration": documents.get("commercial_registration", ""),
 		"national_id": documents.get("national_id", ""),
 		"tax_id": party.get("tax_id") or documents.get("tax", ""),
-		"phone": doc.mobile_no or party.get("mobile_no") or party.get("phone") or "",
-		"email": doc.email or party.get("email_id") or "",
 	}
 
 
 def _second_party(doc, company) -> dict:
-	"""The transporter: the Company, its documents (licenses), its address."""
+	"""The transporter: the Company and its documents (licenses). No address or contact (CON-P027 rule 5)."""
 	documents = _documents("Company", company.get("name"), with_expiry=True) if company else {}
-	address = strip_html(doc.company_address_display or "").strip()
 	return {
 		"name": company.get("company_name") or doc.company or "",
-		"address": " ".join(address.split()),
 		"commercial_registration": documents.get("commercial_registration", ("", ""))[0],
 		"tax_id": company.get("tax_id") or "",
-		"email": company.get("email") or "",
-		"phone": company.get("phone_no") or "",
 		"mwan": documents.get("mwan", ("", "")),
 		"municipal": documents.get("municipal", ("", "")),
 		"qualification": documents.get("qualification", ("", "")),

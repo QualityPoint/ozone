@@ -38,11 +38,8 @@
 	<tr>
 		<td>
 			<b class="wt-red">بيانات المستثمر</b>
-			(<b>العنوان</b>: {{ c.second.address }})
 			<b>سجل تجاري</b>: {{ c.second.commercial_registration }}
 			<b>الرقم الضريبي</b>: {{ c.second.tax_id }}
-			<b>الايميل الالكتروني</b>: <span dir="ltr">{{ c.second.email }}</span>
-			<b>رقم التواصل</b>: <span dir="ltr">{{ c.second.phone }}</span>
 		</td>
 		<td class="wt-page">الصفحة {{ page }} من {{ pages }}</td>
 	</tr>
@@ -164,9 +161,8 @@
 		<tr><td>الاسم : {{ v(c.first.name) }}</td><td>الموقع / الشارع : {{ v(c.first.address) }}</td></tr>
 		<tr>
 			<td>رقم السجل التجاري : <span dir="ltr">{{ v(c.first.commercial_registration) }}</span> &nbsp; رقم الهوية : <span dir="ltr">{{ v(c.first.national_id) }}</span></td>
-			<td>أرقام التواصل : <span dir="ltr">{{ v(c.first.phone) }}</span></td>
+			<td>الرقم الضريبي : <span dir="ltr">{{ v(c.first.tax_id) }}</span></td>
 		</tr>
-		<tr><td>الرقم الضريبي : <span dir="ltr">{{ v(c.first.tax_id) }}</span></td><td>البريد الإلكتروني : <span dir="ltr">{{ v(c.first.email) }}</span></td></tr>
 
 		<tr class="wt-head"><td colspan="2">الطرف الثاني ( مقدم الخدمة ) الناقل :</td></tr>
 		<tr><td colspan="2">إسم مالك الشركة / المؤسسة : {{ v(c.second.name) }}</td></tr>
