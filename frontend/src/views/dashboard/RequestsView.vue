@@ -27,7 +27,7 @@
 			{{ t("dashboard.requests.noFacilities") }}
 			<RouterLink
 				:to="facilitiesLink"
-				class="font-bold text-brand-green underline dark:text-brand-leaf"
+				class="font-bold text-site-accent underline"
 				>{{ t("dashboard.nav.facilities") }}</RouterLink
 			>
 		</p>
@@ -188,10 +188,10 @@
 				</p>
 				<div
 					v-if="spec.documents.on_file"
-					class="mt-3 flex flex-wrap items-center gap-3 rounded-2xl border-2 border-brand-leaf/60 bg-brand-leaf/10 px-4 py-3"
+					class="mt-3 flex flex-wrap items-center gap-3 rounded-2xl border border-green-300 bg-green-50 px-4 py-3 dark:border-green-700 dark:bg-green-900/30"
 				>
 					<LucideFileCheck
-						class="size-5 text-brand-green dark:text-brand-leaf"
+						class="size-5 text-green-700 dark:text-green-300"
 						aria-hidden="true"
 					/>
 					<span class="font-bold text-site-heading">{{
@@ -201,7 +201,7 @@
 						spec.documents.on_file.document_number
 					}}</span>
 					<span
-						class="ms-auto text-caption font-bold text-brand-green dark:text-brand-leaf"
+						class="ms-auto text-caption font-bold text-green-700 dark:text-green-300"
 						>{{ t("dashboard.requests.documentOnFile") }}</span
 					>
 				</div>
@@ -270,7 +270,7 @@
 							<template v-for="name in chosen[type.waste_type]" :key="name">
 								<li
 									v-if="isLocked(type, name)"
-									class="inline-flex items-center gap-1.5 rounded-full bg-brand-green px-3 py-1 text-label font-bold text-white"
+									class="inline-flex items-center gap-1.5 rounded-full bg-brand-red px-3 py-1 text-label font-bold text-white"
 									:title="t('dashboard.requests.defaultWaste')"
 								>
 									<LucideLock class="size-3" aria-hidden="true" />
@@ -278,12 +278,12 @@
 								</li>
 								<li
 									v-else
-									class="inline-flex items-center gap-1 rounded-full border-2 border-brand-green px-3 py-0.5 text-label font-bold text-site-heading dark:border-brand-leaf"
+									class="inline-flex items-center gap-1 rounded-full border-2 border-brand-red px-3 py-0.5 text-label font-bold text-site-heading"
 								>
 									{{ wasteLabel(type, name) }}
 									<button
 										type="button"
-										class="grid size-5 place-items-center rounded-full hover:bg-site-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-leaf"
+										class="grid size-5 place-items-center rounded-full hover:bg-site-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-red"
 										:aria-label="`${t('dashboard.cancel')} ${wasteLabel(
 											type,
 											name
@@ -468,7 +468,7 @@
 						{{ t("dashboard.requests.final") }}
 						<button
 							type="button"
-							class="font-bold text-brand-green underline dark:text-brand-leaf"
+							class="font-bold text-site-accent underline"
 							@click="raiseAgain(request.facility)"
 						>
 							{{ t("dashboard.requests.raiseNew") }}</button
@@ -499,8 +499,8 @@
 							maxlength="4000"
 							:aria-invalid="withdrawError ? 'true' : undefined"
 							:class="[
-								'block w-full rounded-2xl border-2 bg-site-bg px-4 py-3 text-body text-site-text transition',
-								'focus:border-brand-green focus:outline-none focus:ring-4 focus:ring-brand-leaf/25 dark:focus:border-brand-leaf',
+								'block w-full rounded-xl border bg-site-card px-4 py-3 text-body text-site-text transition',
+								'focus:border-brand-red focus:outline-none focus:ring-4 focus:ring-brand-red/20',
 								withdrawError ? 'border-brand-red' : 'border-site-line',
 							]"
 						/>
@@ -515,7 +515,6 @@
 						</p>
 						<div class="mt-4 flex flex-wrap gap-3">
 							<BaseButton
-								variant="accent"
 								:loading="busyRow === request.name"
 								@click="withdraw(request.name)"
 								>{{ t("dashboard.requests.withdraw") }}</BaseButton

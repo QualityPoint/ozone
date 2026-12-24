@@ -11,10 +11,10 @@
 			class="min-w-0 transition"
 			:class="[
 				view === 'grid'
-					? 'flex flex-col overflow-hidden rounded-3xl border border-site-line/70 p-5 shadow-card'
+					? 'flex flex-col overflow-hidden rounded-2xl border border-site-line p-5 shadow-card'
 					: 'px-5 py-4',
 				view === 'grid' && !expanded ? height : '',
-				muted ? 'bg-site-hover/30' : view === 'grid' ? 'bg-site-bg' : '',
+				muted ? 'bg-site-hover/30' : view === 'grid' ? 'bg-site-card' : '',
 				highlight,
 			]"
 		>
@@ -27,7 +27,7 @@
 			>
 				<!-- In a grid, the icon and the status share the card's top line -->
 				<div v-if="view === 'grid'" class="flex items-start justify-between gap-3">
-					<span class="grid size-11 shrink-0 place-items-center rounded-xl bg-site-hover text-brand-green dark:text-brand-leaf">
+					<span class="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-red/10 text-site-accent">
 						<slot name="icon" />
 					</span>
 					<slot name="badge" />
@@ -37,7 +37,7 @@
 					<div class="flex min-w-0 shrink-0 gap-3">
 						<span
 							v-if="view === 'list'"
-							class="grid size-11 shrink-0 place-items-center rounded-xl bg-site-hover text-brand-green dark:text-brand-leaf"
+							class="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-red/10 text-site-accent"
 						>
 							<slot name="icon" />
 						</span>

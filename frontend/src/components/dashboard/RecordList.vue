@@ -2,7 +2,7 @@
 	<!-- The records of a page: cards in a grid (three a row on a wide screen, two on a tablet, one on a
 	     phone), or one row each under the columns' titles in a list (Mockup 14 Boards 2, 4, 7). Its items
 	     are RecordCards. -->
-	<div :class="view === 'list' ? 'overflow-hidden rounded-3xl border border-site-line/70 bg-site-bg shadow-card' : ''">
+	<div :class="view === 'list' ? 'overflow-hidden rounded-2xl border border-site-line bg-site-card shadow-card' : ''">
 		<div
 			v-if="view === 'list'"
 			class="hidden gap-4 border-b border-site-line/70 bg-site-hover/50 px-5 py-2 text-label font-bold text-site-muted lg:grid"

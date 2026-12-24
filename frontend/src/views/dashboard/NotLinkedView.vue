@@ -2,7 +2,7 @@
   <!-- A logged-in account nobody has linked to a producer yet (docs/producer_dashboard/identity.md):
        not an error, a step. The transporter links it; the page says how to reach them. -->
   <section class="mx-auto max-w-xl py-8 text-center">
-    <span class="mx-auto grid size-16 place-items-center rounded-2xl bg-site-hover text-brand-green dark:text-brand-leaf">
+    <span class="mx-auto grid size-16 place-items-center rounded-2xl bg-brand-red/10 text-site-accent">
       <LucideLink2Off class="size-8" aria-hidden="true" />
     </span>
     <h1 class="mt-6 text-heading font-extrabold text-site-heading">{{ t("dashboard.notLinked.title") }}</h1>

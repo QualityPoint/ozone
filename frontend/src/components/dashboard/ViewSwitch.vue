@@ -1,7 +1,7 @@
 <template>
 	<!-- Grid or list, on a record page (Mockup 14 Boards 1, 7; CON-P021 rule 5) -->
 	<div
-		class="inline-flex shrink-0 rounded-full border-2 border-site-line bg-site-bg p-0.5"
+		class="inline-flex shrink-0 rounded-xl border border-site-line bg-site-card p-0.5"
 		role="group"
 		:aria-label="t('dashboard.view.label')"
 	>
@@ -10,10 +10,10 @@
 			:key="option.view"
 			type="button"
 			:class="[
-				'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-label font-bold transition',
-				'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-leaf',
+				'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-label font-bold transition',
+				'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-red',
 				view === option.view
-					? 'bg-brand-green text-white'
+					? 'bg-brand-red text-white'
 					: 'text-site-muted hover:text-site-heading',
 			]"
 			:aria-pressed="view === option.view"

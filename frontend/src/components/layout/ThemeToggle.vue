@@ -3,7 +3,7 @@
     type="button"
     :aria-label="isDark ? t('theme.toLight') : t('theme.toDark')"
     :title="isDark ? t('theme.toLight') : t('theme.toDark')"
-    class="grid size-10 place-items-center rounded-full text-site-heading transition hover:bg-site-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-leaf"
+    class="grid size-10 place-items-center rounded-xl text-site-heading transition hover:bg-site-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-red"
     @click="toggle()"
   >
     <LucideSun v-if="isDark" class="size-5" aria-hidden="true" />

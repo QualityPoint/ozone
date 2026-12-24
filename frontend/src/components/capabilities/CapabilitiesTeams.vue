@@ -68,11 +68,11 @@ const TIERS = [
 	["stores", "vehicleTechs", "containerTechs"],
 ] as const
 
-/** Each level a step lighter, as the operation file's chart: deep green, leaf green, then outlined. */
+/** Each level a step lighter, as the operation file's chart: deep red, red, then outlined. */
 const LEVEL_STYLES = [
-	"bg-brand-green text-white",
-	"bg-brand-leaf-700 text-white",
-	"border-2 border-brand-green/30 bg-site-bg text-site-heading dark:border-brand-leaf/30",
+	"bg-brand-deep text-white",
+	"bg-brand-red text-white",
+	"border-2 border-brand-red/30 bg-site-card text-site-heading",
 ]
 
 /** The grid for a level with 1, 2 or 3 roles. */

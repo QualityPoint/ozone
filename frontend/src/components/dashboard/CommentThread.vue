@@ -17,11 +17,11 @@
           :key="comment.name"
           :class="[
             'max-w-[85%] rounded-2xl px-4 py-3',
-            comment.from_team ? 'me-auto bg-brand-green/10 dark:bg-brand-leaf/10' : 'ms-auto border-2 border-site-line',
+            comment.from_team ? 'me-auto bg-brand-red/10' : 'ms-auto border-2 border-site-line',
           ]"
         >
           <p class="flex flex-wrap items-baseline justify-between gap-x-4 text-label font-bold text-site-muted">
-            <span :class="comment.from_team ? 'text-brand-green dark:text-brand-leaf' : 'text-site-heading'">
+            <span :class="comment.from_team ? 'text-site-accent' : 'text-site-heading'">
               {{ comment.from_team ? t("dashboard.requests.team") : t("dashboard.requests.you") }}
             </span>
             <time :datetime="comment.creation">{{ formatTime(comment.creation) }}</time>
@@ -33,7 +33,7 @@
                 :href="file.url"
                 target="_blank"
                 rel="noopener"
-                class="inline-flex max-w-full items-center gap-1.5 rounded-full bg-site-hover px-3 py-1 text-caption font-bold text-brand-green underline dark:text-brand-leaf"
+                class="inline-flex max-w-full items-center gap-1.5 rounded-full bg-site-hover px-3 py-1 text-caption font-bold text-site-accent underline"
               >
                 <LucidePaperclip class="size-3.5 shrink-0" aria-hidden="true" />
                 <span class="truncate">{{ file.name }}</span>
@@ -52,8 +52,8 @@
           maxlength="4000"
           :aria-invalid="error ? 'true' : undefined"
           :class="[
-            'block w-full rounded-2xl border-2 bg-site-bg px-4 py-3 text-body text-site-text transition',
-            'focus:border-brand-green focus:outline-none focus:ring-4 focus:ring-brand-leaf/25 dark:focus:border-brand-leaf',
+            'block w-full rounded-xl border bg-site-card px-4 py-3 text-body text-site-text transition',
+            'focus:border-brand-red focus:outline-none focus:ring-4 focus:ring-brand-red/20',
             error ? 'border-brand-red' : 'border-site-line',
           ]"
         />
@@ -82,7 +82,7 @@
             v-if="room > 0"
             :class="[
               'inline-flex cursor-pointer items-center gap-2 rounded-xl border-2 border-site-line px-4 py-2.5 text-caption font-bold text-site-heading transition',
-              'hover:border-brand-green focus-within:ring-4 focus-within:ring-brand-leaf/20',
+              'hover:border-brand-red focus-within:ring-4 focus-within:ring-brand-red/20',
               uploading || busy ? 'pointer-events-none opacity-60' : '',
             ]"
           >

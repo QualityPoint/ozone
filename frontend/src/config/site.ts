@@ -113,25 +113,6 @@ export const wasteStreams: WasteStream[] = [
 	{ id: "residuals", color: "#2b2b2b" },
 ]
 
-/**
- * The fleet and the containers, in the operation file's order. Each slug's photo is
- * src/assets/images/equipment/<slug>.webp (made by scripts/build-brand-assets.py).
- */
-export const equipment: Record<"fleet" | "containers", EquipmentItem[]> = {
-	fleet: [
-		{ slug: "compactor-trucks" },
-		{ slug: "hook-lift-truck" },
-		{ slug: "skip-loader" },
-		{ slug: "tipper-truck" },
-	],
-	containers: [
-		{ slug: "indoor-bins" },
-		{ slug: "outdoor-containers" },
-		{ slug: "compactors" },
-		{ slug: "debris-containers" },
-	],
-}
-
 /** The capabilities page's sections, in order: their ids are the page's anchors (#camp). */
 export const capabilitySections = [
 	"method",
@@ -142,7 +123,10 @@ export const capabilitySections = [
 	"quality",
 ] as const
 
-/** The teams' vehicles on the capabilities page, in the operation file's order. */
+/**
+ * The teams' vehicles on the capabilities page, in the operation file's order. Each slug's photo is
+ * src/assets/images/equipment/<slug>.webp (made by scripts/build-brand-assets.py).
+ */
 export const supportFleet: EquipmentItem[] = [
 	{ slug: "supervision-cars" },
 	{ slug: "support-pickups" },

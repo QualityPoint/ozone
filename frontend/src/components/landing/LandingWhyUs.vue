@@ -1,9 +1,9 @@
 <template>
-  <!-- The green band, like the documents' "why us" pages. -->
-  <section id="why" class="relative overflow-hidden bg-brand-green py-20 text-white dark:border-y dark:border-white/10">
+  <!-- The red band. -->
+  <section id="why" class="relative overflow-hidden bg-brand-red py-20 text-white">
     <div class="section">
       <div class="mx-auto max-w-3xl text-center">
-        <BaseSectionTag>{{ t("why.tag") }}</BaseSectionTag>
+        <BaseSectionTag inverted>{{ t("why.tag") }}</BaseSectionTag>
         <h2 class="mt-5 text-heading font-extrabold sm:text-heading-lg">{{ t("why.title") }}</h2>
       </div>
 
@@ -13,11 +13,11 @@
           :key="pillar.title"
           as="li"
           :delay="i * 100"
-          class="rounded-3xl border border-white/15 bg-white/5 p-7"
+          class="rounded-2xl border border-white/20 bg-white/10 p-7"
         >
-          <component :is="ICONS[i]" class="size-8 text-brand-leaf" aria-hidden="true" />
+          <component :is="ICONS[i]" class="size-8" aria-hidden="true" />
           <h3 class="mt-4 text-title font-extrabold">{{ pillar.title }}</h3>
-          <p class="mt-2 text-brand-silver-200">{{ pillar.body }}</p>
+          <p class="mt-2 text-white/90">{{ pillar.body }}</p>
         </BaseReveal>
       </ul>
 
@@ -28,13 +28,13 @@
             :prefix="stat.prefix"
             :suffix="stat.suffix"
             :label="t(`why.stats.${stat.id}`)"
-            class="flex flex-col items-center text-brand-silver-100"
+            class="flex flex-col items-center"
           />
         </li>
       </ul>
 
-      <BaseReveal class="mx-auto mt-16 max-w-3xl rounded-3xl bg-white p-7 text-brand-ink">
-        <h3 class="text-title font-extrabold text-brand-green">{{ t("why.featuresTitle") }}</h3>
+      <BaseReveal class="mx-auto mt-16 max-w-3xl rounded-2xl bg-white p-7 text-brand-ink">
+        <h3 class="text-title font-extrabold text-brand-red">{{ t("why.featuresTitle") }}</h3>
         <BaseCheckList :items="list('why.features')" class="mt-5" />
       </BaseReveal>
     </div>

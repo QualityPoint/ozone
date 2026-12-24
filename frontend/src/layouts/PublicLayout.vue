@@ -6,7 +6,6 @@
     >
       {{ t("a11y.skipToContent") }}
     </a>
-    <BrandSilverBackground />
     <TheHeader />
     <main id="main" class="flex-1">
       <slot />
@@ -18,7 +17,6 @@
 <script lang="ts" setup>
 import { useI18n } from "vue-i18n"
 
-import BrandSilverBackground from "@/components/brand/BrandSilverBackground.vue"
 import TheFooter from "@/components/layout/TheFooter.vue"
 import TheHeader from "@/components/layout/TheHeader.vue"
 

@@ -8,7 +8,7 @@
       <label
         :class="[
           'inline-flex cursor-pointer items-center gap-2 rounded-xl border-2 px-4 py-2.5 text-caption font-bold transition',
-          'text-site-heading hover:border-brand-green focus-within:ring-4 focus-within:ring-brand-leaf/20',
+          'text-site-heading hover:border-brand-red focus-within:ring-4 focus-within:ring-brand-red/20',
           busy ? 'pointer-events-none opacity-60' : '',
           message ? 'border-brand-red' : 'border-site-line',
         ]"
@@ -22,7 +22,7 @@
         :href="model"
         target="_blank"
         rel="noopener"
-        class="inline-flex items-center gap-1 text-caption font-bold text-brand-green underline dark:text-brand-leaf"
+        class="inline-flex items-center gap-1 text-caption font-bold text-site-accent underline"
       >
         <LucideFileCheck class="size-4" aria-hidden="true" />
         {{ t("dashboard.facilities.fileUploaded") }}

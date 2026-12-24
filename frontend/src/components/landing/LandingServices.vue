@@ -5,7 +5,7 @@
     <ul class="mt-14 grid gap-6 md:grid-cols-3">
       <BaseReveal v-for="(id, i) in serviceIds" :key="id" as="li" :delay="i * 100">
         <BaseCard class="group h-full p-7 transition motion-safe:hover:-translate-y-1">
-          <span class="grid size-14 place-items-center rounded-2xl bg-brand-green text-white transition group-hover:bg-brand-red">
+          <span class="grid size-14 place-items-center rounded-ee-2xl rounded-ss-2xl bg-brand-red/10 text-site-accent transition group-hover:bg-brand-red group-hover:text-white">
             <component :is="ICONS[id]" class="size-7" aria-hidden="true" />
           </span>
           <h3 class="mt-5 text-title font-extrabold text-site-heading">{{ t(`services.items.${id}.title`) }}</h3>

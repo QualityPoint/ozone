@@ -12,7 +12,7 @@
     <p v-else-if="!requests" class="mt-8 text-site-muted">{{ t("dashboard.requests.loading") }}</p>
     <p v-else-if="!requests.length" class="mt-8 text-site-muted">
       {{ t("dashboard.quotations.none") }}
-      <RouterLink :to="requestsLink" class="font-bold text-brand-green underline dark:text-brand-leaf">{{ t("dashboard.nav.requests") }}</RouterLink>
+      <RouterLink :to="requestsLink" class="font-bold text-site-accent underline">{{ t("dashboard.nav.requests") }}</RouterLink>
     </p>
 
     <RecordFilters
@@ -255,7 +255,7 @@ function isClosed(quotation: QuotationSummary): boolean {
 
 function highlightOf(quotation: QuotationSummary | null): string {
 	if (quotation && landed.value === quotation.name)
-		return "ring-2 ring-brand-leaf ring-offset-2 ring-offset-site-bg"
+		return "ring-2 ring-brand-red ring-offset-2 ring-offset-site-tint"
 	return quotation?.can_decide ? "ring-2 ring-brand-red/60" : ""
 }
 

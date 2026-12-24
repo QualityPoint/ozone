@@ -1,21 +1,21 @@
 <template>
   <header
     :class="[
-      'sticky top-0 z-40 transition-all duration-300',
-      scrolled || menuOpen ? 'bg-site-bg/80 shadow-header backdrop-blur-xl' : 'bg-transparent',
+      'sticky top-0 z-40 border-b border-site-line transition-all duration-300',
+      scrolled || menuOpen ? 'bg-site-bg/85 shadow-header backdrop-blur-xl' : 'bg-site-bg',
     ]"
   >
     <BrandStripe />
     <nav class="section flex h-20 items-center justify-between gap-4">
       <RouterLink :to="home" :aria-label="t('a11y.home')" class="shrink-0">
-        <BrandLogo :height="48" />
+        <BrandLogo :height="56" class="max-sm:!w-[132px]" />
       </RouterLink>
 
       <ul class="hidden items-center gap-1 lg:flex">
         <li v-for="item in navItems" :key="item.id">
           <NavLink
             :item="item"
-            class="rounded-full px-4 py-2 text-caption font-bold text-site-heading transition hover:bg-site-hover aria-[current=page]:bg-site-hover aria-[current=page]:text-brand-red"
+            class="rounded-xl px-3 py-2 text-caption font-bold text-site-heading transition hover:bg-site-hover aria-[current=page]:bg-site-hover aria-[current=page]:text-site-accent"
           />
         </li>
       </ul>
@@ -27,7 +27,7 @@
         <LanguageSwitcher />
         <button
           type="button"
-          class="grid size-10 shrink-0 place-items-center rounded-full text-site-heading transition hover:bg-site-hover lg:hidden"
+          class="grid size-10 shrink-0 place-items-center rounded-xl text-site-heading transition hover:bg-site-hover lg:hidden"
           :aria-expanded="menuOpen"
           aria-controls="mobile-menu"
           :aria-label="menuOpen ? t('a11y.closeMenu') : t('a11y.openMenu')"
@@ -42,7 +42,7 @@
     <div v-show="menuOpen" id="mobile-menu" class="section pb-6 lg:hidden">
       <ul class="space-y-1">
         <li v-for="item in navItems" :key="item.id">
-          <NavLink :item="item" class="block rounded-2xl px-4 py-3 font-bold text-site-heading hover:bg-site-hover aria-[current=page]:bg-site-hover" />
+          <NavLink :item="item" class="block rounded-xl px-4 py-3 font-bold text-site-heading hover:bg-site-hover aria-[current=page]:bg-site-hover" />
         </li>
         <li class="border-t border-site-line pt-1 sm:hidden">
           <AccountLink labelled />

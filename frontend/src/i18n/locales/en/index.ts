@@ -4,7 +4,6 @@ import capabilities from "./capabilities"
 import common from "./common"
 import contact from "./contact"
 import dashboard from "./dashboard"
-import equipment from "./equipment"
 import hero from "./hero"
 import industries from "./industries"
 import naqel from "./naqel"
@@ -16,7 +15,6 @@ const en = {
 	hero,
 	about,
 	services,
-	equipment,
 	industries,
 	why,
 	contact,

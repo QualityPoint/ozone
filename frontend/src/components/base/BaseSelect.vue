@@ -9,10 +9,10 @@
       :aria-invalid="error ? 'true' : undefined"
       :aria-describedby="error ? `${id}-error` : undefined"
       :class="[
-        'block w-full rounded-xl border-2 bg-site-bg py-3 pe-10 ps-4 text-body text-site-text transition',
+        'block w-full rounded-xl border bg-site-card py-3 pe-10 ps-4 text-body text-site-text transition',
         // The arrow (the forms plugin's background image) sits at the end, in either direction.
         '[background-position:right_0.75rem_center] rtl:[background-position:left_0.75rem_center]',
-        'focus:border-brand-green focus:outline-none focus:ring-4 focus:ring-brand-leaf/20',
+        'focus:border-brand-red focus:outline-none focus:ring-4 focus:ring-brand-red/20',
         error ? 'border-red-500' : 'border-site-line',
       ]"
     >

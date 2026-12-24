@@ -4,13 +4,11 @@
        status. The whole card opens the page. -->
   <RouterLink
     :to="to"
-    class="group flex h-full flex-col gap-3 rounded-3xl border border-site-line/70 bg-site-bg p-4 shadow-card sm:p-5 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-leaf motion-safe:hover:-translate-y-1"
+    class="group flex h-full flex-col gap-3 rounded-2xl border border-site-line bg-site-card p-4 shadow-card sm:p-5 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-red motion-safe:hover:-translate-y-1"
   >
     <div class="flex items-center justify-between">
-      <span class="grid size-10 place-items-center rounded-2xl sm:size-11 bg-site-hover text-brand-green transition group-hover:bg-brand-green group-hover:text-white dark:text-brand-leaf">
-        <component :is="icon" class="size-5" aria-hidden="true" />
-      </span>
-      <span class="text-label font-extrabold text-site-muted" dir="ltr">{{ String(step).padStart(2, "0") }}</span>
+      <span class="grid h-6 min-w-6 place-items-center rounded-ee-lg rounded-ss-lg bg-brand-red/10 px-1.5 text-label font-extrabold text-site-accent" dir="ltr">{{ step }}</span>
+      <component :is="icon" class="size-5 text-site-muted transition group-hover:text-site-accent" aria-hidden="true" />
     </div>
     <p class="text-heading font-extrabold leading-none text-site-heading sm:text-display">{{ formatNumber(shown) }}</p>
     <p class="font-extrabold text-site-heading">{{ label }}</p>

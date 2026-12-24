@@ -1,11 +1,11 @@
 <template>
-  <!-- A key figure: a large number over the documents' green underline bar, counting up once
-       in view. Takes its label translated. -->
+  <!-- A key figure: a large number over a short bar in the text's colour, counting up once in
+       view. Takes its label translated. -->
   <div ref="root">
     <p class="text-display font-extrabold leading-none" dir="ltr">
       {{ prefix }}{{ formatNumber(shown) }}{{ suffix }}
     </p>
-    <span class="mt-4 block h-1 w-16 rounded-full bg-brand-leaf" aria-hidden="true" />
+    <span class="mt-4 block h-1 w-16 rounded-full bg-current opacity-40" aria-hidden="true" />
     <p class="mt-4 text-body">{{ label }}</p>
   </div>
 </template>

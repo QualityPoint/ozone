@@ -6,10 +6,7 @@
     :hreflang="other"
     :lang="other"
     :aria-label="`${t('language.switchTo')} ${languages[other].native}`"
-    :class="[
-      'inline-flex h-10 shrink-0 items-center gap-2 rounded-full px-3 text-caption font-bold text-site-heading transition hover:bg-site-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-leaf',
-      other === 'ar' ? 'font-arabic' : 'font-sans',
-    ]"
+    class="inline-flex h-10 shrink-0 items-center gap-2 rounded-xl px-2 text-caption font-bold text-site-heading transition sm:px-3 hover:bg-site-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-red"
   >
     <LucideLanguages class="size-5" aria-hidden="true" />
     <span class="sm:hidden">{{ languages[other].short }}</span>

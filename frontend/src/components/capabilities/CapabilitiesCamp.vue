@@ -9,7 +9,7 @@
     <ul class="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-5">
       <BaseReveal v-for="(id, i) in FACILITIES" :key="id" as="li" :delay="(i % 5) * 70">
         <BaseCard class="h-full p-5">
-          <span class="grid size-11 place-items-center rounded-xl bg-site-tint text-brand-green dark:text-brand-leaf">
+          <span class="grid size-11 place-items-center rounded-xl bg-brand-red/10 text-site-accent">
             <component :is="ICONS[id]" class="size-6" aria-hidden="true" />
           </span>
           <h3 class="mt-4 font-extrabold text-site-heading">{{ t(`capabilities.camp.items.${id}.title`) }}</h3>

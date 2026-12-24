@@ -3,7 +3,7 @@
        2): chosen first; asking for a revision and rejecting each open their own box, whose message naqel requires (its
        refusal shows under the box). The words are the offer's own (`prefix`: dashboard.quotations or
        dashboard.contracts.offer); what an answer does is the offer's (`submit`). -->
-  <div class="mt-4 rounded-2xl border-2 border-brand-green/40 p-5 dark:border-brand-leaf/40">
+  <div class="mt-4 rounded-2xl border border-brand-red p-5 dark:border-brand-red-300">
     <template v-if="!choosing">
       <p class="font-extrabold text-site-heading">{{ t(`${prefix}.decide`) }}</p>
       <p class="mt-1 text-caption text-site-muted">{{ t(`${prefix}.decideHint`) }}</p>
@@ -48,8 +48,8 @@
         :aria-describedby="hintId"
         :aria-invalid="decisionError ? 'true' : undefined"
         :class="[
-          'block w-full rounded-2xl border-2 bg-site-bg px-4 py-3 text-body text-site-text transition',
-          'focus:border-brand-green focus:outline-none focus:ring-4 focus:ring-brand-leaf/25 dark:focus:border-brand-leaf',
+          'block w-full rounded-xl border bg-site-card px-4 py-3 text-body text-site-text transition',
+          'focus:border-brand-red focus:outline-none focus:ring-4 focus:ring-brand-red/20',
           decisionError ? 'border-brand-red' : 'border-site-line',
         ]"
       />
@@ -58,7 +58,7 @@
         {{ choosing === "Rejected" ? t(`${prefix}.rejectHint`) : t(`${prefix}.reviseHint`) }}
       </p>
       <div class="mt-4 flex flex-wrap gap-3">
-        <BaseButton :variant="choosing === 'Rejected' ? 'accent' : 'primary'" :loading="busy" @click="decide(choosing)">
+        <BaseButton :loading="busy" @click="decide(choosing)">
           {{ choosing === "Rejected" ? t(`${prefix}.reject`) : t(`${prefix}.reviseSend`) }}
         </BaseButton>
         <BaseButton variant="outline" :disabled="busy" @click="choose(null)">{{ t("dashboard.cancel") }}</BaseButton>

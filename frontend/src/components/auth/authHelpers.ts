@@ -153,4 +153,4 @@ export function useLoginOptions() {
 
 /** The look of the links under the auth forms and beside their fields. */
 export const AUTH_LINK =
-	"inline-flex items-center gap-1.5 font-bold text-brand-green underline-offset-4 hover:underline dark:text-brand-leaf"
+	"inline-flex items-center gap-1.5 font-bold text-site-accent underline-offset-4 hover:underline"

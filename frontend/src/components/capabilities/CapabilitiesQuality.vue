@@ -9,7 +9,7 @@
     <ul class="mt-14 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
       <BaseReveal v-for="(id, i) in CARDS" :key="id" as="li" :delay="(i % 3) * 100">
         <BaseCard class="h-full p-7">
-          <component :is="ICONS[id]" class="size-8 text-brand-red" aria-hidden="true" />
+          <component :is="ICONS[id]" class="size-8 text-site-accent" aria-hidden="true" />
           <h3 class="mt-4 text-title font-extrabold text-site-heading">{{ t(`capabilities.quality.cards.${id}.title`) }}</h3>
           <BaseDotList :items="list(`capabilities.quality.cards.${id}.points`)" class="mt-4 text-caption text-site-muted" />
         </BaseCard>
@@ -26,7 +26,7 @@
           :key="risk.risk"
           as="li"
           :delay="i * 60"
-          class="grid gap-3 rounded-3xl border border-site-line bg-site-bg p-5 shadow-card md:grid-cols-[minmax(0,14rem)_1fr_auto] md:items-center md:gap-6"
+          class="grid gap-3 rounded-2xl border border-site-line bg-site-card p-5 shadow-card md:grid-cols-[minmax(0,14rem)_1fr_auto] md:items-center md:gap-6"
         >
           <p class="flex items-center gap-3 font-extrabold text-site-heading">
             <span class="grid size-8 shrink-0 place-items-center rounded-full bg-brand-red text-caption text-white" dir="ltr">{{ i + 1 }}</span>

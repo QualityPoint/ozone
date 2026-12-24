@@ -59,7 +59,7 @@ export interface WasteStream {
 	color: string
 }
 
-/** One piece of equipment: its photo in assets/images/equipment/<slug>.webp, texts `equipment.items.<slug>`. */
+/** One piece of equipment: its photo in assets/images/equipment/<slug>.webp, texts `capabilities.teams.vehicles.<slug>`. */
 export interface EquipmentItem {
 	slug: string
 }

@@ -61,13 +61,17 @@ function scale(
 	}
 }
 
-// Ozone's palette (docs/frontend/branding.md): the logo's inks and the operation files' accents.
+// Ozone's palette, from the brand identity guide: red is the primary colour, grey its partner.
 const brand = {
-	green: scale("#11532a"),
-	red: scale("#af2625"),
-	leaf: scale("#61be51"),
-	silver: scale("#d8deda"),
-	ink: "#231f20",
+	red: scale("#b21823"),
+	grey: scale("#808080"),
+	/** The guide's deep red: the dark end of red gradients. */
+	deep: "#541414",
+	/** The guide's warm grey. */
+	silver: scale("#e5e1e1"),
+	ink: "#191b1e",
+	/** Darker than the ink: the footer, apart from the dark page. */
+	night: "#111214",
 }
 
 // Naqel's palette, for the page that presents the Naqel system (docs/naqel_page/identity.md):
@@ -108,6 +112,8 @@ export default {
 						"hover",
 						"line",
 						"silver",
+						"card",
+						"accent",
 					].map((token) => [
 						token,
 						`rgb(var(--site-${token}) / <alpha-value>)`,
@@ -115,20 +121,8 @@ export default {
 				),
 			},
 			fontFamily: {
-				sans: [
-					"Montserrat",
-					"Almarai",
-					"ui-sans-serif",
-					"system-ui",
-					"sans-serif",
-				],
-				arabic: [
-					"Almarai",
-					"Montserrat",
-					"ui-sans-serif",
-					"system-ui",
-					"sans-serif",
-				],
+				// Alexandria, the identity's font, covers both scripts.
+				sans: ["Alexandria", "ui-sans-serif", "system-ui", "sans-serif"],
 				// Naqel's (the Naqel page): Latin is Inter, frappe-ui's InterVar, already in its stylesheet.
 				naqel: [
 					"InterVar",
@@ -167,9 +161,9 @@ export default {
 				"4xl": "2rem",
 			},
 			boxShadow: {
-				// Soft, layered: the documents' product photos sit on white with a gentle ground shadow.
-				card: "0 1px 2px rgb(17 83 42 / 0.06), 0 12px 32px -12px rgb(17 83 42 / 0.18)",
-				header: "0 8px 24px -16px rgb(17 83 42 / 0.35)",
+				// Soft, layered, in the identity's ink.
+				card: "0 1px 2px rgb(25 27 30 / 0.05), 0 12px 32px -14px rgb(25 27 30 / 0.14)",
+				header: "0 8px 24px -16px rgb(25 27 30 / 0.3)",
 				"naqel-card":
 					"0 1px 2px rgb(22 27 21 / 0.06), 0 12px 32px -14px rgb(22 27 21 / 0.22)",
 			},

@@ -22,8 +22,8 @@ const props = withDefaults(
 		to?: RouteLocationRaw
 		/** External link, mailto: or tel:. */
 		href?: string
-		/** `primary` green, `accent` red, `outline` green border; `light` on the green bands. */
-		variant?: "primary" | "accent" | "outline" | "light"
+		/** `primary` filled red, `outline` a quiet border. */
+		variant?: "primary" | "outline"
 		/** A button's type: `submit` in forms. */
 		type?: "button" | "submit"
 		/** A button waiting for its request: a spinner, and disabled. */
@@ -34,15 +34,14 @@ const props = withDefaults(
 )
 
 const variants = {
-	primary: "bg-brand-green text-white shadow-card hover:bg-brand-green-700",
-	accent: "bg-brand-red text-white shadow-card hover:bg-brand-red-700",
-	outline: "border-2 border-site-heading text-site-heading hover:bg-site-hover",
-	light: "bg-white text-brand-green hover:bg-brand-silver-100",
+	primary:
+		"border border-transparent bg-brand-red text-white shadow-card hover:bg-brand-red-700",
+	outline: "border border-site-line text-site-heading hover:bg-site-hover",
 }
 
 const classes = computed(() => [
-	"inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-caption font-bold transition",
-	"focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-leaf/60",
+	"inline-flex items-center justify-center gap-2 rounded-xl px-6 py-3 text-caption font-bold transition",
+	"focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-red/40",
 	"motion-safe:hover:-translate-y-0.5 disabled:pointer-events-none disabled:opacity-60",
 	variants[props.variant],
 ])

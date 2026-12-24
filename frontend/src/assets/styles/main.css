@@ -1,13 +1,20 @@
 /*
- * Self-hosted brand fonts: Almarai (Arabic, the default language), Montserrat (Latin). Only the
- * weights the site uses: 400 (text), 700 (font-bold), 800 (font-extrabold).
+ * Self-hosted brand font: Alexandria, for both scripts. Only the weights in use: 400 (text),
+ * 500 (frappe-ui's controls), 700 (font-bold), 800 (font-extrabold).
  */
+@import "@fontsource/alexandria/arabic-400.css";
+@import "@fontsource/alexandria/arabic-500.css";
+@import "@fontsource/alexandria/arabic-700.css";
+@import "@fontsource/alexandria/arabic-800.css";
+@import "@fontsource/alexandria/latin-400.css";
+@import "@fontsource/alexandria/latin-500.css";
+@import "@fontsource/alexandria/latin-700.css";
+@import "@fontsource/alexandria/latin-800.css";
+
+/* Almarai stays for the Naqel page, which keeps Naqel's own identity. */
 @import "@fontsource/almarai/arabic-400.css";
 @import "@fontsource/almarai/arabic-700.css";
 @import "@fontsource/almarai/arabic-800.css";
-@import "@fontsource/montserrat/latin-400.css";
-@import "@fontsource/montserrat/latin-700.css";
-@import "@fontsource/montserrat/latin-800.css";
 
 /* frappe-ui styles; this file contains the @tailwind base/components/utilities directives. */
 @import "frappe-ui/style.css";
@@ -16,46 +23,47 @@
 
 /*
  * Theme tokens (RGB channels) behind the `site-*` Tailwind colours.
- * Light follows Ozone's documents: white pages, silver geometry, green headings.
- * Dark is a deep green with the same accents. Dark mode is `data-theme="dark"` on <html>,
+ * Light follows the identity: white pages, ink headings, warm grey lines, red accents.
+ * Dark is the identity's ink with the same accents. Dark mode is `data-theme="dark"` on <html>,
  * set by useTheme() and, before the app loads, by the inline script in index.html.
+ * `accent` is red text: lighter in dark mode, where the brand red is too faint to read.
+ * The muted grey is darker than the guide's #808080, which is too faint for small text.
  */
 :root {
 	--site-bg: 255 255 255;
-	--site-tint: 246 248 247; /* the documents' off-white wash */
-	--site-heading: 17 83 42; /* brand-green */
-	--site-text: 35 31 32; /* brand-ink */
-	--site-muted: 92 99 95;
-	--site-hover: 232 240 234;
-	--site-line: 216 222 218; /* brand-silver */
-	--site-silver: 216 222 218; /* the background geometry */
+	--site-tint: 247 245 245;
+	--site-card: 255 255 255;
+	--site-heading: 25 27 30; /* brand-ink */
+	--site-text: 69 72 77;
+	--site-muted: 95 99 104;
+	--site-hover: 243 240 240;
+	--site-line: 229 225 225; /* brand-silver */
+	--site-silver: 229 225 225; /* the background geometry */
+	--site-accent: 178 24 35; /* brand-red */
 	color-scheme: light;
 }
 
 [data-theme="dark"] {
-	--site-bg: 7 22 13;
-	--site-tint: 11 32 19;
-	--site-heading: 255 255 255;
-	--site-text: 221 232 224;
-	--site-muted: 158 178 165;
-	--site-hover: 20 52 32;
-	--site-line: 34 64 45;
-	--site-silver: 24 50 34;
+	--site-bg: 25 27 30; /* brand-ink */
+	--site-tint: 20 21 24;
+	--site-card: 34 37 41;
+	--site-heading: 245 243 243;
+	--site-text: 202 199 199;
+	--site-muted: 157 160 166;
+	--site-hover: 44 47 52;
+	--site-line: 52 56 62;
+	--site-silver: 40 43 48;
+	--site-accent: 240 113 122;
 	color-scheme: dark;
 }
 
 /*
  * Unlayered on purpose so it overrides frappe-ui's base `html { font-family: InterVar, … }`.
- * Arabic pages put Almarai first so Latin words inside Arabic text match it.
  */
 html {
 	@apply font-sans;
 	font-variation-settings: normal;
 	scroll-padding-top: 6rem;
-}
-
-html:lang(ar) {
-	@apply font-arabic;
 }
 
 /*

@@ -8,15 +8,15 @@
         <ul class="mt-6 grid gap-4 sm:grid-cols-3">
           <BaseReveal v-for="(goal, i) in goals" :key="goal.title" as="li" :delay="i * 100">
             <BaseCard class="h-full p-6">
-              <component :is="ICONS[i]" class="size-8 text-brand-red" aria-hidden="true" />
+              <component :is="ICONS[i]" class="size-8 text-site-accent" aria-hidden="true" />
               <h4 class="mt-4 font-extrabold text-site-heading">{{ goal.title }}</h4>
               <p class="mt-2 text-caption text-site-muted">{{ goal.body }}</p>
             </BaseCard>
           </BaseReveal>
         </ul>
 
-        <BaseReveal class="mt-8 rounded-3xl bg-site-tint p-6">
-          <BasePill variant="accent" size="sm">{{ t("about.visionTitle") }}</BasePill>
+        <BaseReveal class="mt-8 rounded-2xl bg-site-tint p-6">
+          <BasePill variant="solid" size="sm">{{ t("about.visionTitle") }}</BasePill>
           <p class="mt-4 text-title font-bold text-site-heading">«{{ t("about.vision") }}»</p>
         </BaseReveal>
       </div>

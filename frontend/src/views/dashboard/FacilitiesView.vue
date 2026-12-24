@@ -26,7 +26,7 @@
 			{{ t("dashboard.facilities.firstSaved") }}
 			<RouterLink
 				:to="requestLink(created)"
-				class="ms-1 font-bold text-brand-green underline dark:text-brand-leaf"
+				class="ms-1 font-bold text-site-accent underline"
 			>
 				{{ t("dashboard.facilities.requestService") }}
 			</RouterLink>

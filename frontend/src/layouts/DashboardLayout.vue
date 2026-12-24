@@ -14,8 +14,8 @@
       <BrandStripe />
       <div class="flex h-16 items-center justify-between gap-2 px-4 sm:px-6">
         <div class="flex min-w-0 items-center gap-3">
-          <RouterLink :to="home" :aria-label="t('a11y.home')" class="block w-24 shrink-0 sm:w-28">
-            <BrandLogo :height="40" />
+          <RouterLink :to="home" :aria-label="t('a11y.home')" class="shrink-0">
+            <BrandLogo :height="48" class="max-sm:!w-[96px] max-sm:!h-auto" />
           </RouterLink>
           <p v-if="producer" class="hidden min-w-0 truncate border-s border-site-line ps-3 text-caption font-bold text-site-heading sm:block">
             {{ producer.title }}
@@ -27,7 +27,7 @@
           <LanguageSwitcher />
           <button
             type="button"
-            class="grid size-10 place-items-center rounded-full text-site-heading transition hover:bg-site-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-leaf"
+            class="grid size-10 place-items-center rounded-xl text-site-heading transition hover:bg-site-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-red"
             :aria-label="t('dashboard.logout')"
             :title="t('dashboard.logout')"
             @click="logOut"
@@ -50,7 +50,7 @@
         </div>
       </main>
     </div>
-    <BrandStripe edge="bottom" />
+    <BrandStripe />
   </div>
 </template>
 

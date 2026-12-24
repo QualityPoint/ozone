@@ -1,5 +1,5 @@
 <template>
-  <footer class="bg-brand-green-800 text-brand-silver-200 dark:border-t dark:border-white/10">
+  <footer class="bg-brand-night text-brand-silver-600 dark:border-t dark:border-white/10">
     <div class="section grid gap-10 py-14 md:grid-cols-4">
       <div class="md:col-span-2">
         <BrandLogo variant="white" :height="56" />
@@ -21,7 +21,7 @@
         <h2 class="font-bold text-white">{{ t("footer.contact") }}</h2>
         <ul class="mt-4 space-y-2.5">
           <li v-for="line in lines" :key="line.href ?? line.text" class="flex items-start gap-2.5">
-            <component :is="line.icon" class="mt-1 size-4 shrink-0 text-brand-leaf" aria-hidden="true" />
+            <component :is="line.icon" class="mt-1 size-4 shrink-0 text-brand-red-400" aria-hidden="true" />
             <a v-if="line.href" :href="line.href" :dir="line.dir" v-bind="line.external ? EXTERNAL : {}" class="transition hover:text-white">
               {{ line.text }}
             </a>
@@ -48,11 +48,10 @@
     </div>
 
     <div class="border-t border-white/10">
-      <p class="section py-5 text-caption text-brand-silver-300">
+      <p class="section py-5 text-caption text-brand-grey">
         © {{ year }} {{ t("brand.name") }}. {{ t("footer.rights") }}
       </p>
     </div>
-    <BrandStripe edge="bottom" />
   </footer>
 </template>
 
@@ -65,7 +64,6 @@ import LucideMessageCircle from "~icons/lucide/message-circle"
 import LucidePhone from "~icons/lucide/phone"
 
 import BrandLogo from "@/components/brand/BrandLogo.vue"
-import BrandStripe from "@/components/brand/BrandStripe.vue"
 import BrandTagline from "@/components/brand/BrandTagline.vue"
 import IconSocial from "@/components/icons/IconSocial.vue"
 import NavLink from "@/components/layout/NavLink.vue"

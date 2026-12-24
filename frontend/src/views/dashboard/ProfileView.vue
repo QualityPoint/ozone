@@ -11,12 +11,12 @@
         <BaseNotice v-if="account.notice.value" :kind="account.notice.value.kind" class="mt-4">{{ account.notice.value.text }}</BaseNotice>
         <div class="mt-4 flex items-center gap-4">
           <img v-if="profile.user_image" :src="profile.user_image" :alt="t('dashboard.profile.picture')" class="size-16 shrink-0 rounded-full object-cover" />
-          <span v-else class="grid size-16 shrink-0 place-items-center rounded-full bg-site-hover text-title font-extrabold text-brand-green dark:text-brand-leaf" aria-hidden="true">
+          <span v-else class="grid size-16 shrink-0 place-items-center rounded-full bg-brand-red/10 text-title font-extrabold text-site-accent" aria-hidden="true">
             {{ (profile.first_name || profile.email).charAt(0).toUpperCase() }}
           </span>
           <div class="min-w-0">
             <div class="flex flex-wrap gap-2">
-              <label class="inline-flex cursor-pointer items-center gap-2 rounded-xl border-2 border-site-line px-3 py-2 text-caption font-bold text-site-heading transition hover:border-brand-green focus-within:ring-4 focus-within:ring-brand-leaf/20" :class="{ 'pointer-events-none opacity-60': pictureBusy }">
+              <label class="inline-flex cursor-pointer items-center gap-2 rounded-xl border-2 border-site-line px-3 py-2 text-caption font-bold text-site-heading transition hover:border-brand-red focus-within:ring-4 focus-within:ring-brand-red/20" :class="{ 'pointer-events-none opacity-60': pictureBusy }">
                 {{ t("dashboard.profile.pictureChange") }}
                 <input type="file" class="sr-only" accept="image/jpeg,image/png" @change="pickPicture" />
               </label>
@@ -41,7 +41,7 @@
       <BaseCard class="p-6">
         <h2 class="text-title font-extrabold text-site-heading">{{ t("dashboard.profile.party") }}</h2>
         <p class="mt-4 text-body-lg font-bold text-site-heading">{{ profile.party.title }}</p>
-        <p class="mt-1 text-caption text-brand-green dark:text-brand-leaf">{{ t(`dashboard.stage.${profile.party.doctype}`) }}</p>
+        <p class="mt-1 text-caption text-site-accent">{{ t(`dashboard.stage.${profile.party.doctype}`) }}</p>
         <p class="mt-4 text-caption text-site-muted">{{ t("dashboard.profile.partyNote") }}</p>
       </BaseCard>
     </div>
@@ -76,7 +76,7 @@
         <li v-for="item in profile.addresses" :key="item.name">
           <BaseCard class="flex h-full items-start justify-between gap-4 p-5">
             <div class="min-w-0 text-caption">
-              <p class="font-bold text-brand-green dark:text-brand-leaf">{{ t(`dashboard.profile.types.${item.address_type}`) }}</p>
+              <p class="font-bold text-site-accent">{{ t(`dashboard.profile.types.${item.address_type}`) }}</p>
               <p class="mt-2 text-site-heading">{{ item.address_line1 }}</p>
               <p v-if="item.address_line2" class="text-site-text">{{ item.address_line2 }}</p>
               <p class="text-site-muted">{{ [item.city, item.state, item.pincode].filter(Boolean).join(t("dashboard.separator")) }}</p>

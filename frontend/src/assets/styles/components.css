@@ -6,6 +6,24 @@
 	}
 }
 
+/* The identity's interlocking rings, a faint texture that fades out downwards. Put it on an empty,
+   absolutely placed element behind the content. Grey unless given a text colour. */
+:where(.brand-rings) {
+	color: #808080;
+	mask-image: linear-gradient(180deg, #000, transparent 75%);
+	opacity: 0.16;
+}
+:where([data-theme="dark"] .brand-rings) {
+	opacity: 0.1;
+}
+.brand-rings::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background-color: currentColor;
+	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60' fill='none' stroke='%23000'%3E%3Cg id='r'%3E%3Ccircle r='28'/%3E%3Ccircle r='22'/%3E%3Ccircle r='16'/%3E%3C/g%3E%3Cuse href='%23r' x='60'/%3E%3Cuse href='%23r' x='30' y='30'/%3E%3Cuse href='%23r' y='60'/%3E%3Cuse href='%23r' x='60' y='60'/%3E%3C/svg%3E");
+}
+
 /* The dashboard's panels and cards rise into place as a page opens; `--rise-delay` staggers siblings.
    Nothing waits for it: each starts visible and only moves, and not at all with reduced motion. */
 @keyframes dash-rise {

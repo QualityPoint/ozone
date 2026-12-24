@@ -1,5 +1,5 @@
 <template>
-  <!-- The documents' rounded titles: a green outline, a filled green pill, or a small red label. -->
+  <!-- Rounded titles: a quiet outline, or a filled red pill. -->
   <span
     :class="[
       'inline-flex items-center gap-2 rounded-full font-bold',
@@ -14,7 +14,7 @@
 <script lang="ts" setup>
 withDefaults(
 	defineProps<{
-		variant?: "outline" | "solid" | "accent"
+		variant?: "outline" | "solid"
 		size?: "sm" | "md"
 	}>(),
 	{
@@ -24,8 +24,7 @@ withDefaults(
 )
 
 const variants = {
-	outline: "border-2 border-site-heading text-site-heading",
-	solid: "bg-brand-green text-white",
-	accent: "bg-brand-red text-white",
+	outline: "border border-site-line bg-site-card text-site-heading",
+	solid: "bg-brand-red text-white",
 } as const
 </script>

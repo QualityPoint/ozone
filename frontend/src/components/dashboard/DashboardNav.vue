@@ -16,18 +16,18 @@
         <li class="shrink-0">
           <RouterLink
             :to="localePath(`${dashboardPath}${page.path}`, current)"
-            :class="[ITEM, 'group text-site-heading hover:bg-site-hover aria-[current=page]:bg-brand-green aria-[current=page]:text-white']"
+            :class="[ITEM, 'group text-site-heading hover:bg-site-hover aria-[current=page]:bg-brand-red aria-[current=page]:text-white']"
           >
             <component :is="ICONS[page.id]" class="size-5 shrink-0" aria-hidden="true" />
             {{ t(`dashboard.nav.${page.id}`) }}
             <span
               v-if="waiting.has(page.id)"
-              class="ms-auto size-2 shrink-0 rounded-full bg-brand-red group-aria-[current=page]:bg-white"
+              class="size-2 shrink-0 rounded-full bg-brand-red group-aria-[current=page]:bg-white"
               :title="t('dashboard.overview.next.label')"
             />
             <span
-              v-else-if="!horizontal && count(page.id) !== null"
-              class="ms-auto min-w-6 rounded-full bg-site-hover px-2 text-center text-label font-extrabold text-site-heading group-aria-[current=page]:bg-white/20 group-aria-[current=page]:text-white"
+              v-if="!horizontal && count(page.id) !== null"
+              class="ms-auto text-label font-bold text-site-muted group-aria-[current=page]:text-white"
             >
               {{ formatNumber(count(page.id) ?? 0) }}
             </span>
@@ -116,5 +116,5 @@ function groupOf(index: number): string | undefined {
 }
 
 const ITEM =
-	"flex items-center gap-3 whitespace-nowrap rounded-full px-4 py-2.5 text-caption font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-leaf"
+	"flex items-center gap-3 whitespace-nowrap rounded-xl px-4 py-2.5 text-caption font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-red"
 </script>

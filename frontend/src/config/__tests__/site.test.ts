@@ -5,7 +5,6 @@ import { describe, expect, it } from "vitest"
 import {
 	basePath,
 	defaultLocale,
-	equipment,
 	localeHome,
 	localePath,
 	navItems,
@@ -42,13 +41,9 @@ describe("navItems", () => {
 	})
 })
 
-describe("equipment", () => {
+describe("supportFleet", () => {
 	it("has a photo for every item, and unique slugs", () => {
-		const slugs = [
-			...equipment.fleet,
-			...equipment.containers,
-			...supportFleet,
-		].map((item) => item.slug)
+		const slugs = supportFleet.map((item) => item.slug)
 		for (const slug of slugs) {
 			const photo = fileURLToPath(
 				new URL(`../../assets/images/equipment/${slug}.webp`, import.meta.url),

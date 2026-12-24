@@ -31,19 +31,19 @@
           class="brand-art absolute bottom-0 end-4 aspect-[4/3] w-[46%] rounded-3xl object-cover shadow-card ring-8 ring-site-bg"
         />
         <figcaption class="absolute start-4 top-4">
-          <BasePill variant="accent" size="sm">{{ t("capabilities.hero.photoCaption") }}</BasePill>
+          <BasePill variant="solid" size="sm">{{ t("capabilities.hero.photoCaption") }}</BasePill>
         </figcaption>
       </figure>
     </div>
 
     <nav :aria-label="t('capabilities.hero.contents')" class="mt-14">
       <BaseCard class="p-6 sm:p-8">
-        <BasePill variant="accent" size="sm">{{ t("capabilities.hero.contents") }}</BasePill>
+        <BasePill variant="solid" size="sm">{{ t("capabilities.hero.contents") }}</BasePill>
         <ol class="mt-4 grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
           <li v-for="(id, i) in capabilitySections" :key="id" class="border-b border-site-line">
             <RouterLink :to="{ hash: `#${id}` }" class="group flex items-center gap-4 py-3 font-bold text-site-heading">
-              <span class="w-8 text-title font-extrabold text-brand-red" dir="ltr">{{ String(i + 1).padStart(2, "0") }}</span>
-              <span class="flex-1 transition group-hover:text-brand-red">{{ t(`capabilities.sections.${id}`) }}</span>
+              <span class="w-8 text-title font-extrabold text-site-accent" dir="ltr">{{ String(i + 1).padStart(2, "0") }}</span>
+              <span class="flex-1 transition group-hover:text-site-accent">{{ t(`capabilities.sections.${id}`) }}</span>
               <LucideArrowLeft class="size-4 text-site-muted ltr:-scale-x-100" aria-hidden="true" />
             </RouterLink>
           </li>

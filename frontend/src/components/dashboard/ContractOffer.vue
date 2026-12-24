@@ -11,7 +11,7 @@
       </template>
       <template v-else-if="isFinal(notice)">
         {{ endedText }}
-        <RouterLink :to="requestsLink" class="font-bold text-brand-green underline dark:text-brand-leaf">{{ t("dashboard.contracts.offer.notices.newRequest") }}</RouterLink>{{ t("dashboard.contracts.offer.notices.fullStop") }}
+        <RouterLink :to="requestsLink" class="font-bold text-site-accent underline">{{ t("dashboard.contracts.offer.notices.newRequest") }}</RouterLink>{{ t("dashboard.contracts.offer.notices.fullStop") }}
       </template>
       <template v-else>{{ t(`dashboard.contracts.offer.notices.${notice}`) }}</template>
       <span v-if="notice === 'rejected' && offer.reason" class="mt-2 block">

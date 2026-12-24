@@ -20,7 +20,7 @@
           <RouterLink
             v-if="detail.became"
             :to="becameLink(detail.became, locale as LocaleCode)"
-            class="inline-flex items-center gap-1.5 rounded-full bg-brand-green px-4 py-1.5 text-label font-bold text-white hover:bg-brand-green-700"
+            :class="primaryButton"
           >
             {{ t(becameLabel(detail.became)) }}
             <LucideArrowRight class="size-3.5 rtl:-scale-x-100" aria-hidden="true" />
@@ -71,6 +71,7 @@ import LucideArrowRight from "~icons/lucide/arrow-right"
 
 import BaseNotice from "@/components/base/BaseNotice.vue"
 import CommentThread from "@/components/dashboard/CommentThread.vue"
+import { primaryButton } from "@/components/dashboard/rowButtons"
 import { refusal } from "@/composables/useFormSubmit"
 import { type RequestDetail, getServiceRequest } from "@/services/portal"
 import type { LocaleCode } from "@/types"

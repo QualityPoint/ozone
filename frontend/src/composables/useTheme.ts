@@ -4,8 +4,8 @@ import { watchEffect } from "vue"
 /** localStorage key; values "light" | "dark" | "auto". Also read by index.html. */
 export const THEME_STORAGE_KEY = "ozone-theme"
 
-/** Browser UI colour (mobile address bar) per theme: the brand green, and the dark page. */
-export const THEME_COLOR = { light: "#11532a", dark: "#08190f" }
+/** Browser UI colour (mobile address bar) per theme: the brand red, and the dark page. */
+export const THEME_COLOR = { light: "#b21823", dark: "#191b1e" }
 
 /**
  * Light/dark theme, shared by every component.

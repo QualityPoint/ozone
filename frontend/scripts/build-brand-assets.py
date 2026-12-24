@@ -1,30 +1,32 @@
-"""Generate the website's brand assets from Ozone's official logo files in ~/Projects/Ozone.
+"""Generate the website's brand assets from Ozone's files in ~/Projects/External-Projects/Ozone.
 
 Sources (outside the repo):
-  logo.svg   the official logo, vector, 500x235: red (#af2625) and green (#11532a) inks
-  logo.png   the same logo, 2084x980 on transparent
+  New-Branding/*.pdf   the brand identity guide: its page of logo forms is vector (GUIDE_LOGOS),
+                       and its truck page holds the landing page's photo (GUIDE_PHOTO)
+  New-Branding/logo.png   the mark alone, in colour on transparent
   References/ملف تشغيل أوزون نهائي copy.pdf
-             the operation file: its pages are images of the fleet and containers in Ozone's
-             livery, rendered with poppler's pdftoppm and cropped (PHOTOS below)
+             the operation file: its pages are images of the support vehicles and safety gear in
+             Ozone's former livery, rendered with poppler's pdftoppm and cropped (PHOTOS below)
 
 The script writes:
 
-  src/assets/brand/logo-color.svg     header logo on light backgrounds (the official inks)
-  src/assets/brand/logo-white.svg     the same with the green ink white, for dark backgrounds
-  public/favicon.ico                  16/32/48 px: the logo's red "O" and its location pin
+  src/assets/brand/logo-color.svg     the horizontal logo, for light backgrounds
+  src/assets/brand/logo-white.svg     the same in white, for dark backgrounds
+  src/assets/brand/mark-color.svg, mark-white.svg   the mark alone, faded in section corners
+  public/favicon.ico                  16/32/48 px: the mark
   public/favicon-32.png               browser tab
   public/apple-touch-icon.png         180 px, on white
   public/icon-192.png, icon-512.png   web app manifest icons, on white
-  public/og-image.png                 1200x630 social preview: the logo between the brand stripes
-  src/assets/images/equipment/<slug>.webp   fleet and container photos (listed in src/config/site.ts)
-  src/assets/images/hero-truck.webp   the hero's compactor truck, cut out on transparency
+  public/og-image.png                 1200x630 social preview: the logo above the red-to-grey bar
+  src/assets/images/hero-photo.webp   the landing page's truck photo
+  src/assets/images/equipment/<slug>.webp   the capabilities page's vehicle and gear photos
   src/assets/images/<folder>/<slug>.webp  photos embedded in the operation file (EMBEDDED_PHOTOS)
   src/assets/naqel/quality-point.webp      Naqel's developer's logo, for the Naqel page (QP_LOGO)
 
 The Naqel page's developer logo comes from Quality Point's own media (QP_LOGO, outside the repo).
 
 Usage (from frontend/):  ~/frappe-bench/env/bin/python scripts/build-brand-assets.py [SOURCE_DIR]
-Requires Pillow, OpenCV and NumPy (all in the bench's env), and poppler-utils (pdftoppm and
+Requires Pillow (in the bench's env), and poppler-utils (pdftoppm and
 pdfimages) for the photos.
 """
 
@@ -33,21 +35,32 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from xml.etree import ElementTree
 
-import cv2
-import numpy as np
-from PIL import Image, ImageChops, ImageDraw
+from PIL import Image, ImageChops, ImageColor
 
 FRONTEND = Path(__file__).resolve().parent.parent
-SOURCE = Path(sys.argv[1] if len(sys.argv) > 1 else Path.home() / "Projects/Ozone")
+SOURCE = Path(sys.argv[1] if len(sys.argv) > 1 else Path.home() / "Projects/External-Projects/Ozone")
+BRANDING = SOURCE / "New-Branding"
 BRAND_OUT = FRONTEND / "src/assets/brand"
 IMAGES_OUT = FRONTEND / "src/assets/images"
 PHOTOS_OUT = IMAGES_OUT / "equipment"
 PUBLIC_OUT = FRONTEND / "public"
 
-GREEN = "#11532a"
-RED = "#af2625"
+RED = "#b21823"
+GREY = "#808080"
 WHITE = (255, 255, 255, 255)
+
+# The guide's page of logo forms, and each logo's box on it in PDF points (left, top, right,
+# bottom). Its red and grey paths inside the box are the logo; the fills are matched by their
+# first digits, as pdftocairo writes them.
+GUIDE_LOGOS = 3
+LOGO_BOXES = {"logo": (310, 140, 560, 220), "mark": (125, 128, 232, 219)}
+GUIDE_INKS = {"rgb(69.8": RED, "rgb(47.8": GREY}
+SVG_NS = "http://www.w3.org/2000/svg"
+# The truck photo on the guide's page of vehicles (`pdfimages -list`): (page, image number).
+GUIDE_PHOTO = (21, 0)
+GUIDE_PHOTO_WIDTH = 1280
 
 # The operation file, and each photo's page and crop box at PHOTO_DPI (left, top, right, bottom),
 # around the product only: below the page's header and its red section tag.
@@ -55,14 +68,6 @@ OPERATION_FILE = "References/ملف تشغيل أوزون نهائي copy.pdf"
 PHOTO_DPI = 150
 PHOTO_WIDTH = 1100
 PHOTOS = {
-	"compactor-trucks": (17, (122, 301, 1671, 1013)),
-	"hook-lift-truck": (18, (281, 307, 1557, 1001)),
-	"tipper-truck": (19, (146, 229, 1710, 965)),
-	"skip-loader": (20, (101, 290, 1719, 920)),
-	"indoor-bins": (28, (215, 290, 1632, 1013)),
-	"outdoor-containers": (29, (137, 343, 1485, 1094)),
-	"compactors": (30, (221, 427, 1590, 887)),
-	"debris-containers": (31, (74, 445, 1707, 881)),
 	# The capabilities page: support vehicles and the crews' safety gear.
 	"supervision-cars": (22, (100, 490, 1530, 1000)),
 	"support-pickups": (23, (110, 380, 1670, 870)),
@@ -70,13 +75,6 @@ PHOTOS = {
 	"staff-bus": (26, (310, 405, 1435, 1055)),
 	"safety-gear": (37, (220, 280, 1545, 1110)),
 }
-
-# The hero's truck: the green compactor truck, embedded image 6 on page 17 (`pdfimages -list`),
-# and its box body (left, top, right, bottom) in that image, kept whole: the white top edge of
-# the body is too faint against the white page to find.
-HERO_TRUCK = (17, 6)
-HERO_TRUCK_BODY = (500, 178, 1060, 500)
-HERO_WIDTH = 1200
 
 # Photos embedded in the operation file, at their full resolution: published path under
 # src/assets/images/ → (page, image number from `pdfimages -list`, trim the white page around it).
@@ -96,41 +94,75 @@ EMBEDDED_WIDTH = 1100
 QP_LOGO = Path.home() / "Documents/Companies-Media/QP/QP_Software/assests/QualityPoint_Logo_Software.png"
 QP_LOGO_WIDTH = 360
 
-# Where the red "O" and its location pin sit in logo.png (measured from its pixels).
-O_BOX = (56, 324, 528, 798)
-PIN_BOX = (208, 92, 348, 282)
+
+def guide() -> Path:
+	"""The brand identity guide (the one PDF among the new branding's files)."""
+	return next(BRANDING.glob("*.pdf"))
 
 
-def clean_svg(svg: str) -> str:
-	"""The logo without the XML prolog and Illustrator's generator comment."""
-	svg = re.sub(r"<\?xml[^>]*\?>\s*", "", svg)
-	return re.sub(r"\s*<!--.*?-->", "", svg, flags=re.S).strip() + "\n"
+def guide_paths() -> list[tuple[tuple[float, float, float, float], str, str, str]]:
+	"""Each red or grey path on the guide's page of logo forms: (box, ink, d, transform)."""
+	with tempfile.TemporaryDirectory() as tmp:
+		page = str(GUIDE_LOGOS)
+		subprocess.run(
+			["pdftocairo", "-svg", "-f", page, "-l", page, str(guide()), f"{tmp}/page.svg"], check=True
+		)
+		root = ElementTree.parse(f"{tmp}/page.svg").getroot()
+	paths = []
+	for element in root.iter(f"{{{SVG_NS}}}path"):
+		fill, d, transform = element.get("fill", ""), element.get("d", ""), element.get("transform", "")
+		ink = next((ink for start, ink in GUIDE_INKS.items() if fill.startswith(start)), None)
+		if not ink:
+			continue
+		a, b, c, e, x0, y0 = map(float, transform[7:-1].split(",")) if transform else (1, 0, 0, 1, 0, 0)
+		numbers = [float(n) for n in re.findall(r"-?\d+(?:\.\d+)?", d)]
+		points = [
+			(a * x + c * y + x0, b * x + e * y + y0) for x, y in zip(numbers[::2], numbers[1::2], strict=True)
+		]
+		xs, ys = [x for x, _ in points], [y for _, y in points]
+		paths.append(((min(xs), min(ys), max(xs), max(ys)), ink, d, transform))
+	return paths
 
 
-def write_logos() -> None:
-	svg = clean_svg((SOURCE / "logo.svg").read_text(encoding="utf-8"))
-	if GREEN not in svg.lower():
-		raise SystemExit(f"logo.svg no longer uses the green ink {GREEN}")
-	(BRAND_OUT / "logo-color.svg").write_text(svg, encoding="utf-8")
-	white = re.sub(GREEN, "#ffffff", svg, flags=re.I)
-	(BRAND_OUT / "logo-white.svg").write_text(white, encoding="utf-8")
+def vector_logo(paths: list, area: str) -> tuple[list, tuple[float, float, float, float]]:
+	"""The paths inside LOGO_BOXES[area], and the box around them."""
+	left, top, right, bottom = LOGO_BOXES[area]
+	inside = [
+		p for p in paths if p[0][0] >= left and p[0][1] >= top and p[0][2] <= right and p[0][3] <= bottom
+	]
+	if not inside:
+		raise SystemExit(f"no logo found at {LOGO_BOXES[area]} on page {GUIDE_LOGOS} of the guide")
+	boxes = [p[0] for p in inside]
+	return inside, (
+		min(b[0] for b in boxes),
+		min(b[1] for b in boxes),
+		max(b[2] for b in boxes),
+		max(b[3] for b in boxes),
+	)
 
 
-def inside(box: tuple[int, int, int, int], x: int, y: int) -> bool:
-	return box[0] <= x <= box[2] and box[1] <= y <= box[3]
+def write_svg(name: str, paths: list, box: tuple, ink: str | None = None) -> None:
+	"""An SVG of `paths` trimmed to `box`, in their own inks or all in `ink`."""
+	left, top, right, bottom = box
+	view = f"{left - 0.5:.2f} {top - 0.5:.2f} {right - left + 1:.2f} {bottom - top + 1:.2f}"
+	body = "".join(
+		f'<path fill="{ink or own}" d="{d}"' + (f' transform="{transform}"' if transform else "") + "/>"
+		for _, own, d, transform in paths
+	)
+	svg = f'<svg xmlns="{SVG_NS}" viewBox="{view}">{body}</svg>\n'
+	(BRAND_OUT / f"{name}.svg").write_text(svg, encoding="utf-8")
 
 
-def o_mark(logo: Image.Image) -> Image.Image:
-	"""Only the red "O" and the pin above it, cut from the logo and trimmed."""
-	mark = Image.new("RGBA", logo.size, (0, 0, 0, 0))
-	src, out = logo.load(), mark.load()
-	for y in range(min(O_BOX[1], PIN_BOX[1]), max(O_BOX[3], PIN_BOX[3]) + 1):
-		for x in range(min(O_BOX[0], PIN_BOX[0]), max(O_BOX[2], PIN_BOX[2]) + 1):
-			r, g, b, a = src[x, y]
-			red = r > 120 and g < 100 and b < 100
-			if a and ((red and inside(O_BOX, x, y)) or inside(PIN_BOX, x, y)):
-				out[x, y] = (r, g, b, a)
-	return mark.crop(mark.getbbox())
+def write_logos() -> tuple[float, float, float, float]:
+	"""The logo and the mark as SVG; returns the logo's box on the guide's page."""
+	paths = guide_paths()
+	logo, logo_box = vector_logo(paths, "logo")
+	write_svg("logo-color", logo, logo_box)
+	write_svg("logo-white", logo, logo_box, "#ffffff")
+	mark, mark_box = vector_logo(paths, "mark")
+	write_svg("mark-color", mark, mark_box)
+	write_svg("mark-white", mark, mark_box, "#ffffff")
+	return logo_box
 
 
 def square(img: Image.Image, size: int, background=None, fill: float = 0.86) -> Image.Image:
@@ -142,26 +174,47 @@ def square(img: Image.Image, size: int, background=None, fill: float = 0.86) -> 
 	return canvas
 
 
-def brand_stripe(draw: ImageDraw.ImageDraw, width: int, y: int, height: int, top: bool) -> None:
-	"""The documents' stripe: green with a red segment at the start (top), or green over a
-	lighter green line (bottom). Drawn for an Arabic page, so "start" is on the right."""
-	draw.rectangle((0, y, width, y + height), fill=GREEN)
-	if top:
-		draw.rectangle((width - width // 3, y, width, y + height // 2), fill=RED)
-	else:
-		draw.rectangle((0, y, width, y + height // 4), fill="#61be51")
+def rendered_logo(box: tuple, dpi: int = 400) -> Image.Image:
+	"""The logo as pixels, on the guide's white: its box of the page, rendered by poppler."""
+	left, top, right, bottom = (round(v * dpi / 72) for v in box)
+	with tempfile.TemporaryDirectory() as tmp:
+		page = str(GUIDE_LOGOS)
+		crop = ["-x", str(left), "-y", str(top), "-W", str(right - left), "-H", str(bottom - top)]
+		subprocess.run(
+			[
+				"pdftoppm",
+				"-r",
+				str(dpi),
+				"-png",
+				"-singlefile",
+				"-f",
+				page,
+				"-l",
+				page,
+				*crop,
+				str(guide()),
+				f"{tmp}/logo",
+			],
+			check=True,
+		)
+		return Image.open(f"{tmp}/logo.png").convert("RGB")
+
+
+def brand_bar(width: int, height: int) -> Image.Image:
+	"""The identity's red-to-grey bar, as on an Arabic page: red on the right."""
+	ends = Image.new("RGB", (2, 1))
+	ends.putpixel((0, 0), ImageColor.getrgb(GREY))
+	ends.putpixel((1, 0), ImageColor.getrgb(RED))
+	return ends.resize((width, height), Image.BILINEAR)
 
 
 def og_image(logo: Image.Image) -> Image.Image:
-	width, height, stripe = 1200, 630, 18
-	image = Image.new("RGBA", (width, height), WHITE)
-	draw = ImageDraw.Draw(image)
-	brand_stripe(draw, width, 0, stripe, top=True)
-	brand_stripe(draw, width, height - stripe, stripe, top=False)
-	art = logo.crop(logo.getbbox())
-	art = art.resize((720, round(art.height * 720 / art.width)), Image.LANCZOS)
-	image.alpha_composite(art, ((width - art.width) // 2, (height - art.height) // 2))
-	return image.convert("RGB")
+	width, height, bar = 1200, 630, 18
+	image = Image.new("RGB", (width, height), WHITE[:3])
+	art = scaled(logo, 720)
+	image.paste(art, ((width - art.width) // 2, (height - art.height) // 2))
+	image.paste(brand_bar(width, bar), (0, height - bar))
+	return image
 
 
 def write_photos() -> None:
@@ -192,69 +245,6 @@ def write_photos() -> None:
 				(PHOTO_WIDTH, round(photo.height * PHOTO_WIDTH / photo.width)), Image.LANCZOS
 			)
 			photo.save(PHOTOS_OUT / f"{slug}.webp", quality=82, method=6)
-
-
-def ellipse(size: int) -> np.ndarray:
-	return cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (size, size))
-
-
-def largest(mask: np.ndarray) -> np.ndarray:
-	"""Only the largest connected part of `mask`."""
-	_, labels, stats, _ = cv2.connectedComponentsWithStats((mask > 127).astype(np.uint8))
-	return np.where(labels == 1 + np.argmax(stats[1:, cv2.CC_STAT_AREA]), mask, 0).astype(np.uint8)
-
-
-def truck_alpha(bgr: np.ndarray) -> np.ndarray:
-	"""The truck's mask on the page's white background, without the ground shadow."""
-	height, width = bgr.shape[:2]
-	gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
-	low = bgr.min(axis=2).astype(int)
-	spread = bgr.max(axis=2).astype(int) - low
-
-	# The background is what the page's corners reach without crossing an edge or a coloured
-	# or grey pixel. Around the wheels only dark or coloured pixels stop it, so the grey ground
-	# shadow is background.
-	barrier = cv2.dilate(cv2.Canny(cv2.GaussianBlur(gray, (3, 3), 0), 10, 30), ellipse(3))
-	barrier |= (((low < 215) | (spread > 25)) * 255).astype(np.uint8)
-	rows = np.where(((low < 215) | (spread > 25)).any(axis=1))[0]
-	wheel_band = int(rows[0] + (rows[-1] - rows[0]) * 0.72)
-	dark = (((low < 60) | (spread > 40)) * 255).astype(np.uint8)
-	barrier[wheel_band:] = cv2.dilate(dark, ellipse(3))[wheel_band:]
-	reach = 255 - barrier
-	for seed in ((0, 0), (width - 1, 0), (0, height - 1), (width - 1, height - 1)):
-		if reach[seed[1], seed[0]] == 255:
-			cv2.floodFill(reach, None, seed, 128)
-	alpha = np.where(reach == 128, 0, 255).astype(np.uint8)
-	x0, y0, x1, y1 = HERO_TRUCK_BODY
-	alpha[y0:y1, x0:x1] = 255
-	alpha = largest(cv2.morphologyEx(alpha, cv2.MORPH_OPEN, ellipse(5)))
-	alpha = cv2.erode(alpha, ellipse(3))  # the dilated edges leave a halo outside the contour
-
-	# Below the axles, the tyres' dark contact shadow passes the rule above. Keep only the
-	# tyres (found as circles), the textured tread beside them, and nothing under the ground.
-	circles = cv2.HoughCircles(
-		cv2.medianBlur(gray, 5),
-		cv2.HOUGH_GRADIENT,
-		dp=1.5,
-		minDist=300,
-		param1=120,
-		param2=40,
-		minRadius=90,
-		maxRadius=160,
-	)[0]
-	wheels = [(round(x), round(y), round(r)) for x, y, r in circles if y > height * 0.6][:2]
-	if len(wheels) != 2:
-		raise SystemExit(f"found {len(wheels)} wheels on the hero truck, expected 2")
-	blur = cv2.blur(gray.astype(np.float32), (9, 9))
-	deviation = np.sqrt(np.maximum(cv2.blur(gray.astype(np.float32) ** 2, (9, 9)) - blur**2, 0))
-	keep = cv2.morphologyEx(((deviation > 8) * 255).astype(np.uint8), cv2.MORPH_OPEN, ellipse(5))
-	axle = min(y for _, y, _ in wheels)
-	keep[axle + min(r for _, _, r in wheels) // 2 :] = 0
-	for x, y, r in wheels:
-		cv2.circle(keep, (x, y), r, 255, -1)
-	alpha[axle:] &= keep[axle:]
-	alpha[max(y + r for _, y, r in wheels) - 6 :] = 0
-	return cv2.GaussianBlur(largest(alpha), (3, 3), 0)
 
 
 def embedded_image(page: int, number: int) -> Image.Image:
@@ -302,14 +292,15 @@ def write_embedded_photos() -> None:
 		scaled(photo, EMBEDDED_WIDTH).save(out, quality=82, method=6)
 
 
-def write_hero_truck() -> None:
-	"""The compactor truck from the operation file, cut out, cropped and scaled to HERO_WIDTH."""
-	photo = embedded_image(*HERO_TRUCK)
-	rgba = photo.convert("RGBA")
-	rgba.putalpha(Image.fromarray(truck_alpha(cv2.cvtColor(np.asarray(photo), cv2.COLOR_RGB2BGR))))
-	truck = rgba.crop(rgba.getchannel("A").point(lambda a: 255 if a > 10 else 0).getbbox())
-	truck = scaled(truck, HERO_WIDTH)
-	truck.save(IMAGES_OUT / "hero-truck.webp", quality=85, alpha_quality=90, method=6)
+def write_hero_photo() -> None:
+	"""The landing page's truck photo, from the guide."""
+	page, number = GUIDE_PHOTO
+	with tempfile.TemporaryDirectory() as tmp:
+		subprocess.run(
+			["pdfimages", "-f", str(page), "-l", str(page), "-png", str(guide()), f"{tmp}/img"], check=True
+		)
+		photo = Image.open(f"{tmp}/img-{number:03d}.png").convert("RGB")
+	scaled(photo, GUIDE_PHOTO_WIDTH).save(IMAGES_OUT / "hero-photo.webp", quality=84, method=6)
 
 
 def write_qp_logo() -> None:
@@ -322,19 +313,19 @@ def write_qp_logo() -> None:
 def main() -> None:
 	BRAND_OUT.mkdir(parents=True, exist_ok=True)
 	PUBLIC_OUT.mkdir(parents=True, exist_ok=True)
-	write_logos()
+	logo_box = write_logos()
 
-	logo = Image.open(SOURCE / "logo.png").convert("RGBA")
-	mark = o_mark(logo)
+	mark = Image.open(BRANDING / "logo.png").convert("RGBA")
+	mark = mark.crop(mark.getchannel("A").getbbox())
 	square(mark, 32, fill=0.98).save(PUBLIC_OUT / "favicon-32.png", optimize=True)
 	icons = [square(mark, size, fill=0.98) for size in (16, 32, 48)]
 	icons[-1].save(PUBLIC_OUT / "favicon.ico", sizes=[(16, 16), (32, 32), (48, 48)], append_images=icons[:-1])
 	square(mark, 180, WHITE, fill=0.76).save(PUBLIC_OUT / "apple-touch-icon.png", optimize=True)
 	for size in (192, 512):
 		square(mark, size, WHITE, fill=0.76).save(PUBLIC_OUT / f"icon-{size}.png", optimize=True)
-	og_image(logo).save(PUBLIC_OUT / "og-image.png", optimize=True)
+	og_image(rendered_logo(logo_box)).save(PUBLIC_OUT / "og-image.png", optimize=True)
+	write_hero_photo()
 	write_photos()
-	write_hero_truck()
 	write_embedded_photos()
 	write_qp_logo()
 	print(f"wrote brand assets from {SOURCE}")

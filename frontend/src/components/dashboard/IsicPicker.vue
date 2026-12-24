@@ -18,7 +18,7 @@
       v-if="open && results.length"
       :id="listId"
       role="listbox"
-      class="absolute inset-x-0 z-20 mt-1 max-h-64 overflow-y-auto rounded-xl border border-site-line bg-site-bg p-1 shadow-card"
+      class="absolute inset-x-0 z-20 mt-1 max-h-64 overflow-y-auto rounded-xl border border-site-line bg-site-card p-1 shadow-card"
     >
       <li v-for="activity in results" :key="activity.name" role="option" :aria-selected="activity.name === model">
         <button type="button" class="flex w-full gap-3 rounded-lg px-3 py-2 text-start text-caption hover:bg-site-hover" @click="choose(activity)">

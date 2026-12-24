@@ -11,11 +11,11 @@
       <ol class="relative mt-14 grid gap-6 md:grid-cols-3">
         <span class="absolute inset-x-[16%] top-8 hidden h-0.5 bg-site-line md:block" aria-hidden="true" />
         <BaseReveal v-for="(step, i) in steps" :key="step.title" as="li" :delay="i * 100" class="relative text-center">
-          <span class="relative mx-auto grid size-16 place-items-center rounded-full border-2 border-brand-green bg-site-bg text-brand-green dark:border-brand-leaf dark:text-brand-leaf">
+          <span class="relative mx-auto grid size-16 place-items-center rounded-full border-2 border-brand-red bg-site-card text-site-accent">
             <component :is="STEP_ICONS[i]" class="size-7" aria-hidden="true" />
           </span>
           <h3 class="mt-4 text-title font-extrabold text-site-heading">
-            <span class="text-brand-red" dir="ltr">{{ i + 1 }}.</span> {{ step.title }}
+            <span class="text-site-accent" dir="ltr">{{ i + 1 }}.</span> {{ step.title }}
           </h3>
           <p class="mx-auto mt-2 max-w-xs text-site-muted">{{ step.body }}</p>
         </BaseReveal>
@@ -51,8 +51,8 @@
         </BaseReveal>
       </ul>
 
-      <BaseReveal class="mt-8 flex gap-4 rounded-3xl border-s-4 border-brand-red bg-site-bg p-6 shadow-card">
-        <LucideMoonStar class="mt-1 size-7 shrink-0 text-brand-red" aria-hidden="true" />
+      <BaseReveal class="mt-8 flex gap-4 rounded-2xl border-s-4 border-brand-red bg-site-card p-6 shadow-card">
+        <LucideMoonStar class="mt-1 size-7 shrink-0 text-site-accent" aria-hidden="true" />
         <div>
           <h4 class="font-extrabold text-site-heading">{{ t("capabilities.operations.seasonal.title") }}</h4>
           <p class="mt-1.5 text-site-muted">{{ t("capabilities.operations.seasonal.body") }}</p>

@@ -6,7 +6,7 @@
        saves it as a PDF. A native dialog: Escape and the close button close it. -->
   <dialog
     ref="dialog"
-    class="m-auto flex h-[min(92vh,60rem)] w-[min(96vw,64rem)] flex-col overflow-hidden rounded-3xl border border-site-line bg-site-bg p-0 text-site-text shadow-card backdrop:bg-black/50"
+    class="m-auto flex h-[min(92vh,60rem)] w-[min(96vw,64rem)] flex-col overflow-hidden rounded-2xl border border-site-line bg-site-card p-0 text-site-text shadow-card backdrop:bg-black/50"
     :aria-label="t('dashboard.contracts.document.title')"
     @close="emit('close')"
   >
@@ -19,7 +19,7 @@
       <button
         v-if="html"
         type="button"
-        class="inline-flex items-center gap-1.5 rounded-full border-2 border-site-heading px-4 py-1.5 text-label font-bold text-site-heading transition hover:bg-site-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-leaf"
+        class="inline-flex items-center gap-1.5 rounded-xl border border-site-line px-4 py-1.5 text-label font-bold text-site-heading transition hover:bg-site-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-red"
         :title="t('dashboard.contracts.document.printHint')"
         @click="print"
       >
@@ -28,7 +28,7 @@
       </button>
       <button
         type="button"
-        class="grid size-10 shrink-0 place-items-center rounded-full text-site-heading transition hover:bg-site-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-leaf"
+        class="grid size-10 shrink-0 place-items-center rounded-xl text-site-heading transition hover:bg-site-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-red"
         :aria-label="t('dashboard.contracts.document.close')"
         :title="t('dashboard.contracts.document.close')"
         @click="close"
@@ -68,7 +68,7 @@
               id="contract-consent"
               v-model="consent"
               type="checkbox"
-              class="mt-0.5 size-4 shrink-0 rounded border-site-line text-brand-green focus:ring-brand-leaf"
+              class="mt-0.5 size-4 shrink-0 rounded border-site-line text-brand-red focus:ring-brand-red"
             />
             <span>{{ t("dashboard.contracts.sign.consent") }}</span>
           </label>

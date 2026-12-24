@@ -1,6 +1,6 @@
 <template>
-  <!-- A white card with the documents' soft ground shadow. nativeTag: `as` is always the native element. -->
-  <component :is="nativeTag(as)" class="rounded-3xl border border-site-line/70 bg-site-bg shadow-card">
+  <!-- A card with a soft shadow. nativeTag: `as` is always the native element. -->
+  <component :is="nativeTag(as)" class="rounded-2xl border border-site-line bg-site-card shadow-card">
     <slot />
   </component>
 </template>

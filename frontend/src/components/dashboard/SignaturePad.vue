@@ -24,7 +24,7 @@
     </div>
     <button
       type="button"
-      class="mt-2 inline-flex items-center gap-1.5 text-caption font-bold text-site-heading hover:underline disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-leaf"
+      class="mt-2 inline-flex items-center gap-1.5 text-caption font-bold text-site-heading hover:underline disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-red"
       :disabled="empty"
       @click="clear"
     >

@@ -11,7 +11,7 @@
     <template v-else>
       <div class="grid gap-4 md:grid-cols-2">
         <!-- What to pay -->
-        <div class="rounded-2xl bg-brand-green p-5 text-white">
+        <div class="rounded-2xl bg-gradient-to-br from-brand-red to-brand-deep p-5 text-white">
           <p class="text-caption font-bold text-white/80">{{ t("dashboard.quotations.amount") }}</p>
           <p class="mt-1 text-[2rem] font-extrabold leading-tight">{{ money(amounts.rounded_total) }}</p>
           <p class="mt-1 text-caption text-white/80">{{ periodText }}</p>
@@ -44,7 +44,7 @@
           >
             <p v-if="quotation.collections.length > 1" class="text-label font-bold text-site-muted">{{ collection.waste_type }}</p>
             <p class="flex items-center gap-2 text-title font-extrabold text-site-heading">
-              <LucideTruck class="size-5 shrink-0 text-brand-green dark:text-brand-leaf" aria-hidden="true" />
+              <LucideTruck class="size-5 shrink-0 text-site-accent" aria-hidden="true" />
               {{ collection.mechanism }}
             </p>
             <p v-if="collection.description" class="mt-1 text-caption text-site-muted">{{ collection.description }}</p>
@@ -56,7 +56,7 @@
               <p
                 v-if="collection.container"
                 :title="t('dashboard.quotations.containers')"
-                class="inline-flex items-center gap-2 rounded-full border-2 border-brand-green px-3 py-1 text-caption font-bold text-site-heading dark:border-brand-leaf"
+                class="inline-flex items-center gap-2 rounded-full border-2 border-brand-red px-3 py-1 text-caption font-bold text-site-heading"
               >
                 <LucideContainer class="size-4" aria-hidden="true" />
                 {{ collection.container.container_type }}<span v-if="collection.container.count > 1" dir="ltr"> × {{ collection.container.count }}</span>
@@ -70,7 +70,7 @@
       <details v-if="quotation.report" class="group mt-4 rounded-2xl border-2 border-site-line">
         <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-3 font-bold text-site-heading">
           <span class="flex items-center gap-2">
-            <LucideFileBarChart class="size-4 text-brand-green dark:text-brand-leaf" aria-hidden="true" />
+            <LucideFileBarChart class="size-4 text-site-accent" aria-hidden="true" />
             {{ t("dashboard.quotations.report") }}
           </span>
           <LucideChevronDown class="size-4 transition group-open:rotate-180" aria-hidden="true" />
@@ -86,7 +86,7 @@
         </template>
         <template v-else-if="isFinal(notice)">
           {{ endedText }}
-          <RouterLink :to="requestsLink" class="font-bold text-brand-green underline dark:text-brand-leaf">{{ t("dashboard.quotations.notices.newRequest") }}</RouterLink>{{ t("dashboard.quotations.notices.fullStop") }}
+          <RouterLink :to="requestsLink" class="font-bold text-site-accent underline">{{ t("dashboard.quotations.notices.newRequest") }}</RouterLink>{{ t("dashboard.quotations.notices.fullStop") }}
         </template>
         <template v-else>{{ t(`dashboard.quotations.notices.${notice}`) }}</template>
         <span v-if="notice === 'rejected' && quotation.reason" class="mt-2 block">
@@ -105,7 +105,7 @@
           </span>
           <RouterLink
             :to="becameLink({ doctype: 'Service Contract', name: quotation.contract, date: quotation.contract_date }, locale as LocaleCode)"
-            class="inline-flex items-center gap-1.5 rounded-full bg-brand-green px-4 py-1.5 text-label font-bold text-white hover:bg-brand-green-700"
+            :class="primaryButton"
           >
             {{ t("dashboard.requests.moved.openContract") }}
             <LucideArrowRight class="size-3.5 rtl:-scale-x-100" aria-hidden="true" />
@@ -146,6 +146,7 @@ import LucideTruck from "~icons/lucide/truck"
 import BaseNotice from "@/components/base/BaseNotice.vue"
 import CommentThread from "@/components/dashboard/CommentThread.vue"
 import OfferAnswer from "@/components/dashboard/OfferAnswer.vue"
+import { primaryButton } from "@/components/dashboard/rowButtons"
 import { refusal } from "@/composables/useFormSubmit"
 import { dashboardPath, localePath } from "@/config/site"
 import {

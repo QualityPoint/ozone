@@ -21,13 +21,13 @@
       <div
         v-if="overview"
         :class="[
-          'w-full rounded-3xl border-2 bg-site-bg p-5 shadow-card lg:w-[26rem]',
-          next ? 'border-amber-300 dark:border-amber-700' : 'border-site-line',
+          'w-full rounded-2xl border bg-site-card p-5 shadow-card lg:w-[26rem]',
+          next ? 'border-brand-red dark:border-brand-red-300' : 'border-site-line',
         ]"
       >
         <template v-if="next">
           <div class="flex items-center justify-between gap-3">
-            <span class="rounded-full bg-brand-red px-3 py-0.5 text-label font-bold text-white">{{ t("dashboard.overview.next.label") }}</span>
+            <span class="rounded-ee-xl rounded-ss-xl bg-brand-red px-3 py-0.5 text-label font-bold text-white">{{ t("dashboard.overview.next.label") }}</span>
             <span v-if="next.name" class="truncate text-label font-bold text-site-muted" dir="ltr">{{ next.name }}</span>
           </div>
           <p class="mt-3 font-extrabold text-site-heading">{{ t(`dashboard.overview.next.${next.kind}`) }}</p>
@@ -48,7 +48,7 @@
         </template>
 
         <div v-else class="flex items-start gap-4">
-          <span class="grid size-11 shrink-0 place-items-center rounded-2xl bg-site-hover text-brand-green dark:text-brand-leaf">
+          <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-green-50 text-green-700 dark:bg-green-900/30 dark:text-green-300">
             <LucideCircleCheck class="size-5" aria-hidden="true" />
           </span>
           <div>
@@ -82,11 +82,11 @@
         <!-- What else waits -->
         <BaseCard v-if="others.length" class="dash-rise p-5 sm:p-6">
           <h2 class="text-title font-extrabold text-site-heading">{{ t("dashboard.overview.next.more") }}</h2>
-          <ul class="mt-4 space-y-2">
+          <ul class="mt-4 divide-y divide-site-line border-t border-site-line">
             <li v-for="step in others" :key="`${step.kind}-${step.name}`">
               <RouterLink
                 :to="stepLink(step)"
-                class="flex items-center gap-3 rounded-2xl bg-site-tint p-3 transition hover:bg-site-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-leaf"
+                class="flex items-center gap-3 px-1 py-3 transition hover:bg-site-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-red"
               >
                 <span class="size-2 shrink-0 rounded-full bg-brand-red" aria-hidden="true" />
                 <span class="min-w-0 flex-1">
@@ -108,20 +108,20 @@
             <RouterLink
               v-if="overview.contracts.length"
               :to="pageLink('contracts')"
-              class="inline-flex items-center gap-1 text-caption font-bold text-brand-green hover:underline dark:text-brand-leaf"
+              class="inline-flex items-center gap-1 text-caption font-bold text-site-accent hover:underline"
             >
               {{ t("dashboard.overview.allContracts") }}
               <LucideChevronRight class="size-4 rtl:-scale-x-100" aria-hidden="true" />
             </RouterLink>
           </div>
           <p v-if="!overview.contracts.length" class="mt-4 text-caption text-site-muted">{{ t("dashboard.overview.empty.contracts") }}</p>
-          <ul v-else class="mt-4 space-y-2">
+          <ul v-else class="mt-4 divide-y divide-site-line border-t border-site-line">
             <li v-for="entry in overview.contracts" :key="entry.quotation ?? entry.contract?.name">
               <RouterLink
                 :to="pageLink('contracts')"
-                class="flex flex-wrap items-center gap-3 rounded-2xl bg-site-tint p-3 transition hover:bg-site-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-leaf"
+                class="flex flex-wrap items-center gap-3 px-1 py-3 transition hover:bg-site-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-red"
               >
-                <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-site-bg text-brand-green dark:text-brand-leaf">
+                <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-red/10 text-site-accent">
                   <LucideHandshake class="size-5" aria-hidden="true" />
                 </span>
                 <span class="min-w-0 flex-1">
@@ -162,17 +162,17 @@
             <span
               :class="[
                 'relative mt-1 size-4 shrink-0 rounded-full border-[3px] border-site-bg ring-[1.5px]',
-                item.read ? 'bg-brand-green ring-site-line dark:bg-brand-leaf' : 'bg-brand-red ring-brand-red',
+                item.read ? 'bg-brand-grey ring-site-line' : 'bg-brand-red ring-brand-red',
               ]"
               aria-hidden="true"
             />
             <button
               type="button"
-              class="min-w-0 rounded-lg text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-leaf"
+              class="min-w-0 rounded-lg text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-red"
               @click="openActivity(item)"
             >
               <span :class="['block text-caption hover:underline', item.read ? 'text-site-text' : 'font-bold text-site-heading']">{{ item.subject }}</span>
-              <span class="mt-0.5 block text-label text-site-muted" dir="ltr">{{ formatDateTime(item.creation, current) }}</span>
+              <span class="mt-0.5 block text-label text-site-muted">{{ formatDateTime(item.creation, current) }}</span>
             </button>
           </li>
         </ol>

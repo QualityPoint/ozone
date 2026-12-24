@@ -3,5 +3,5 @@ export default {
 	title: "Planning a bright future in a clean environment",
 	primaryCta: "Request a service",
 	secondaryCta: "Explore our services",
-	imageAlt: "An Ozone compactor truck for organic waste",
+	imageAlt: "An Ozone waste compactor truck",
 }

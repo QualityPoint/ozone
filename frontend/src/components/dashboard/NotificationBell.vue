@@ -5,7 +5,7 @@
   <div ref="root" class="relative">
     <button
       type="button"
-      class="relative grid size-10 place-items-center rounded-full text-site-heading transition hover:bg-site-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-leaf"
+      class="relative grid size-10 place-items-center rounded-xl text-site-heading transition hover:bg-site-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-red"
       :aria-label="unread ? `${t('dashboard.notifications.unread')}: ${unread}` : t('dashboard.notifications.title')"
       :title="t('dashboard.notifications.title')"
       :aria-expanded="open"
@@ -15,7 +15,7 @@
       <LucideBell class="size-5" aria-hidden="true" />
       <span
         v-if="unread"
-        class="absolute -end-0.5 -top-0.5 grid min-w-5 place-items-center rounded-full bg-brand-green px-1 text-[0.7rem] font-extrabold leading-5 text-white"
+        class="absolute -end-0.5 -top-0.5 grid min-w-5 place-items-center rounded-full bg-brand-red px-1 text-[0.7rem] font-extrabold leading-5 text-white"
         aria-hidden="true"
       >
         {{ unread > 9 ? "9+" : unread }}
@@ -24,7 +24,7 @@
 
     <div
       v-if="open"
-      class="absolute end-0 top-12 z-50 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-site-line bg-site-bg shadow-card"
+      class="absolute end-0 top-12 z-50 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-site-line bg-site-card shadow-card"
       role="dialog"
       :aria-label="t('dashboard.notifications.title')"
     >
@@ -33,7 +33,7 @@
         <button
           v-if="unread"
           type="button"
-          class="text-caption font-bold text-brand-green hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-leaf dark:text-brand-leaf"
+          class="text-caption font-bold text-site-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-red"
           @click="markAll"
         >
           {{ t("dashboard.notifications.markAll") }}
@@ -50,7 +50,7 @@
             @click="openItem(item)"
           >
             <span
-              :class="['mt-1.5 size-2 shrink-0 rounded-full', item.read ? 'bg-transparent' : 'bg-brand-green']"
+              :class="['mt-1.5 size-2 shrink-0 rounded-full', item.read ? 'bg-transparent' : 'bg-brand-red']"
               aria-hidden="true"
             />
             <span class="min-w-0">

@@ -33,8 +33,8 @@ const { t } = useI18n()
 const { current } = useLocale()
 
 const classes = props.labelled
-	? "flex items-center gap-3 rounded-2xl px-4 py-3 font-bold text-site-heading hover:bg-site-hover"
-	: "grid size-10 shrink-0 place-items-center rounded-full text-site-heading transition hover:bg-site-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-leaf"
+	? "flex items-center gap-3 rounded-xl px-4 py-3 font-bold text-site-heading hover:bg-site-hover"
+	: "grid size-10 shrink-0 place-items-center rounded-xl text-site-heading transition hover:bg-site-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-red"
 
 /** An icon button is named by its label; a labelled row by its text. */
 function labelAttrs(label: string) {

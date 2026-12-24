@@ -15,7 +15,7 @@
     <DashboardHeading :eyebrow="t('dashboard.nav.groups.operations')" :title="t('dashboard.nav.contracts')" :intro="t('dashboard.contracts.intro')" />
     <p
       v-if="justSigned"
-      class="mt-8 flex items-center gap-2 rounded-2xl bg-brand-green/10 px-4 py-3 font-bold text-brand-green dark:text-brand-leaf"
+      class="mt-8 flex items-center gap-2 rounded-2xl bg-green-50 px-4 py-3 font-bold text-green-700 dark:bg-green-900/30 dark:text-green-300"
       role="status"
     >
       <LucideBadgeCheck class="size-5" aria-hidden="true" />
@@ -25,7 +25,7 @@
     <p v-else-if="!entries" class="mt-8 text-site-muted">{{ t("dashboard.requests.loading") }}</p>
     <p v-else-if="!entries.length" class="mt-8 text-site-muted">
       {{ t("dashboard.contracts.none") }}
-      <RouterLink :to="quotationsLink" class="font-bold text-brand-green underline dark:text-brand-leaf">{{ t("dashboard.nav.quotations") }}</RouterLink>
+      <RouterLink :to="quotationsLink" class="font-bold text-site-accent underline">{{ t("dashboard.nav.quotations") }}</RouterLink>
     </p>
 
     <RecordFilters
@@ -71,10 +71,10 @@
           <p v-if="entry.start_date" class="mt-1 text-caption text-site-muted">
             {{ formatDate(entry.start_date, locale as LocaleCode) }}<template v-if="entry.end_date"> – {{ formatDate(entry.end_date, locale as LocaleCode) }}</template>
           </p>
-          <p v-if="entry.contract?.signed" class="mt-1 line-clamp-2 text-caption font-bold text-brand-green dark:text-brand-leaf">
+          <p v-if="entry.contract?.signed" class="mt-1 line-clamp-2 text-caption font-bold text-green-700 dark:text-green-300">
             <LucideBadgeCheck class="inline size-4" aria-hidden="true" />
             {{ t("dashboard.contracts.sign.signedBy") }} {{ entry.contract.signed.signee }}
-            <template v-if="entry.contract.signed.signed_on">· <span dir="ltr">{{ formatDateTime(entry.contract.signed.signed_on, locale as LocaleCode) }}</span></template>
+            <template v-if="entry.contract.signed.signed_on">· <bdi>{{ formatDateTime(entry.contract.signed.signed_on, locale as LocaleCode) }}</bdi></template>
           </p>
           <p v-else-if="entry.contract?.can_sign" class="mt-1 text-caption font-bold text-brand-red dark:text-brand-red-300">
             {{ t("dashboard.contracts.sign.waiting") }}
@@ -83,7 +83,7 @@
         <template #extra>
           <!-- An offered contract: what it asks, its period and until when it can be answered (Mockup 13 Board 1) -->
           <div v-if="entry.contract?.offer" class="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2">
-            <div class="rounded-xl bg-brand-green px-3 py-2 text-white">
+            <div class="rounded-xl bg-brand-red px-3 py-2 text-white">
               <p class="text-label text-white/80">{{ t("dashboard.contracts.offer.amount") }}</p>
               <p class="font-extrabold">{{ formatMoney(entry.amount, entry.currency, locale) }}</p>
             </div>
@@ -312,7 +312,7 @@ function badgeLabel(entry: ContractEntry): string {
 /** The card's ring: the contract an overview step landed on, else one awaiting the producer's answer. */
 function highlightOf(entry: ContractEntry): string {
 	if (landed.value && landed.value === entry.contract?.name)
-		return "ring-2 ring-brand-leaf ring-offset-2 ring-offset-site-bg"
+		return "ring-2 ring-brand-red ring-offset-2 ring-offset-site-tint"
 	return entry.contract?.offer?.can_decide ? "ring-2 ring-brand-red/60" : ""
 }
 

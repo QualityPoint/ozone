@@ -10,7 +10,7 @@
     ]"
   >
     <LucideCircleAlert v-if="kind === 'error'" class="mt-0.5 size-5 shrink-0 text-brand-red dark:text-brand-red-300" aria-hidden="true" />
-    <LucideCircleCheck v-else-if="kind === 'success'" class="mt-0.5 size-5 shrink-0 text-brand-green dark:text-brand-leaf" aria-hidden="true" />
+    <LucideCircleCheck v-else-if="kind === 'success'" class="mt-0.5 size-5 shrink-0 text-green-700 dark:text-green-300" aria-hidden="true" />
     <LucideInfo v-else :class="['mt-0.5 size-5 shrink-0', kind === 'warning' ? 'text-amber-600 dark:text-amber-300' : 'text-site-muted']" aria-hidden="true" />
     <span><slot /></span>
   </p>
@@ -23,7 +23,8 @@ import LucideInfo from "~icons/lucide/info"
 
 const KINDS = {
 	error: "border-brand-red bg-brand-red/10",
-	success: "border-brand-leaf bg-brand-leaf/15",
+	success:
+		"border-green-300 bg-green-50 dark:border-green-700 dark:bg-green-900/30",
 	// As the Contracts page's notice: frappe-ui's palette stops at 900
 	warning:
 		"border-amber-300 bg-amber-50 dark:border-amber-700 dark:bg-amber-900/30",

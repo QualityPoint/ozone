@@ -1,7 +1,11 @@
 /**
  * A status badge in its DocType state's colour (ozone/portal: status_color), as the Desk's indicator
- * pills show it: a light tint with darker text. The colours are those a DocType State offers.
+ * pills show it: a light tint with darker text and a dot, so a red state never reads as one of
+ * the brand's red buttons or tags. The colours are those a DocType State offers.
  */
+const DOT =
+	"inline-flex items-center gap-1.5 before:size-1.5 before:shrink-0 before:rounded-full before:bg-current before:content-['']"
+
 const BADGES = {
 	blue: "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-200",
 	cyan: "bg-cyan-100 text-cyan-700 dark:bg-cyan-900/40 dark:text-cyan-200",
@@ -21,7 +25,7 @@ const BADGES = {
 
 export type StateColor = keyof typeof BADGES
 
-/** The badge's colour classes; gray for a colour it doesn't know. */
+/** The badge's classes, its colour and its dot; gray for a colour it doesn't know. */
 export function statusBadge(color: string | null | undefined): string {
-	return BADGES[color as StateColor] ?? BADGES.gray
+	return `${DOT} ${BADGES[color as StateColor] ?? BADGES.gray}`
 }
