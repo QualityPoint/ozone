@@ -13,6 +13,7 @@ The script writes:
   src/assets/brand/logo-color.svg     the horizontal logo, for light backgrounds
   src/assets/brand/logo-white.svg     the same in white, for dark backgrounds
   src/assets/brand/mark-color.svg, mark-white.svg   the mark alone, faded in section corners
+  ../ozone/public/icons/logo.svg      the desk's apps screen tile: the white mark on red
   public/favicon.ico                  16/32/48 px: the mark
   public/favicon-32.png               browser tab
   public/apple-touch-icon.png         180 px, on white
@@ -46,6 +47,7 @@ BRAND_OUT = FRONTEND / "src/assets/brand"
 IMAGES_OUT = FRONTEND / "src/assets/images"
 PHOTOS_OUT = IMAGES_OUT / "equipment"
 PUBLIC_OUT = FRONTEND / "public"
+DESK_TILE = FRONTEND.parent / "ozone/public/icons/logo.svg"
 
 RED = "#b21823"
 GREY = "#808080"
@@ -162,7 +164,23 @@ def write_logos() -> tuple[float, float, float, float]:
 	mark, mark_box = vector_logo(paths, "mark")
 	write_svg("mark-color", mark, mark_box)
 	write_svg("mark-white", mark, mark_box, "#ffffff")
+	write_desk_tile(mark, mark_box)
 	return logo_box
+
+
+def write_desk_tile(mark: list, box: tuple) -> None:
+	"""The desk's apps screen tile: the white mark on a red square; the desk rounds its corners."""
+	left, top, right, bottom = box
+	view = f"{left:.2f} {top:.2f} {right - left:.2f} {bottom - top:.2f}"
+	body = "".join(
+		f'<path fill="#ffffff" d="{d}"' + (f' transform="{transform}"' if transform else "") + "/>"
+		for _, _, d, transform in mark
+	)
+	DESK_TILE.write_text(
+		f'<svg xmlns="{SVG_NS}" viewBox="0 0 54 54"><rect width="54" height="54" fill="{RED}"/>'
+		f'<svg x="8" y="8" width="38" height="38" viewBox="{view}">{body}</svg></svg>\n',
+		encoding="utf-8",
+	)
 
 
 def square(img: Image.Image, size: int, background=None, fill: float = 0.86) -> Image.Image:
