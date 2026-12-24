@@ -2,6 +2,7 @@ import { defineStore } from "pinia"
 import { computed, ref } from "vue"
 
 import { type Overview, getOverview } from "@/services/portal"
+import { asksProducer } from "@/utils/journey"
 
 /**
  * The producer's overview (ozone.api.portal.get_overview), for the overview page and the menu's
@@ -20,15 +21,10 @@ export const useDashboardStore = defineStore("dashboard", () => {
 		}
 	}
 
-	/** The pages where a record waits for the producer (a signature, an answer). */
-	const waiting = computed(
-		() =>
-			new Set<string>(
-				(overview.value?.next_steps ?? [])
-					.filter((step) => step.name)
-					.map((step) => step.section),
-			),
+	/** Whether any record waits for the producer (a signature, a payment, an answer). */
+	const anythingWaits = computed(() =>
+		(overview.value?.next_steps ?? []).some(asksProducer),
 	)
 
-	return { overview, failed, waiting, load }
+	return { overview, failed, anythingWaits, load }
 })

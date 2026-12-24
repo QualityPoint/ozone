@@ -1,56 +1,105 @@
 <template>
-  <!-- The dashboard's pages (config/site.ts: dashboardPages): the overview, then the journey's pages
-       (Operations) and the account's (Account). The journey's pages show how many records they list,
-       and a red dot where one waits for the producer (stores/dashboard: the overview's next steps).
-       On phones it is one scrolling row, without the groups' titles, scrolled to the open page. -->
-  <nav ref="root" :aria-label="t('dashboard.nav.label')">
-    <ul :class="horizontal ? 'flex gap-1' : 'space-y-1'">
-      <template v-for="(page, index) in dashboardPages" :key="page.id">
-        <li
-          v-if="!horizontal && 'group' in page && page.group !== groupOf(index - 1)"
-          class="px-3 pb-1 pt-5 text-label font-extrabold text-site-muted"
-          aria-hidden="true"
-        >
-          {{ t(`dashboard.nav.groups.${page.group}`) }}
-        </li>
-        <li class="shrink-0">
-          <RouterLink
-            :to="localePath(`${dashboardPath}${page.path}`, current)"
-            :class="[ITEM, 'group text-site-heading hover:bg-site-hover aria-[current=page]:bg-brand-red aria-[current=page]:text-white']"
-          >
-            <component :is="ICONS[page.id]" class="size-5 shrink-0" aria-hidden="true" />
-            {{ t(`dashboard.nav.${page.id}`) }}
-            <span
-              v-if="waiting.has(page.id)"
-              class="size-2 shrink-0 rounded-full bg-brand-red group-aria-[current=page]:bg-white"
-              :title="t('dashboard.overview.next.label')"
-            />
-            <span
-              v-if="!horizontal && count(page.id) !== null"
-              class="ms-auto text-label font-bold text-site-muted group-aria-[current=page]:text-white"
-            >
-              {{ formatNumber(count(page.id) ?? 0) }}
-            </span>
-          </RouterLink>
-        </li>
+  <!-- The dashboard's sidebar (Mockup 03, option A): who the account belongs to, the one action, the overview, the
+       journey's steps, the account's pages and Ozone's contacts. At the side on desktop, where it collapses to its
+       icons (Mockup 04), and in a drawer on phones (DashboardDrawer). -->
+  <nav :aria-label="t('dashboard.nav.label')" :class="['flex flex-col gap-3 p-4 short:p-3', collapsed ? 'items-center short:gap-1' : 'short:gap-2']">
+    <Tooltip v-if="producer" :disabled="!collapsed" :placement="side" :hover-delay="0.1">
+      <RouterLink
+        :to="link('establishment')"
+        aria-current-value="false"
+        :class="[
+          'flex shrink-0 items-center gap-3 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-red',
+          collapsed ? 'rounded-xl' : 'rounded-2xl border border-site-line bg-site-card p-3 hover:bg-site-hover short:p-2',
+        ]"
+      >
+        <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-brand-red to-brand-deep text-title font-extrabold text-white short:size-10" aria-hidden="true">
+          {{ initial }}
+        </span>
+        <span :class="collapsed ? 'sr-only' : 'min-w-0 flex-1'">
+          <span class="line-clamp-2 text-caption font-extrabold text-site-heading short:line-clamp-1">{{ producer.title }}</span>
+          <span class="mt-1 inline-block short:mt-0 rounded-ee-xl rounded-ss-xl bg-brand-red px-2.5 text-label font-bold text-white">{{ t(`dashboard.stage.${producer.doctype}`) }}</span>
+        </span>
+        <LucideChevronRight v-if="!collapsed" class="size-4 shrink-0 text-site-muted rtl:-scale-x-100" aria-hidden="true" />
+      </RouterLink>
+      <template #body>
+        <NavTip :label="producer.title" />
       </template>
-    </ul>
+    </Tooltip>
+
+    <!-- A request needs a facility: an account without one is asked for it first -->
+    <Tooltip :disabled="!collapsed" :placement="side" :hover-delay="0.1">
+      <BaseButton
+        :to="link(needsFacility ? 'facilities' : 'requests')"
+        aria-current-value="false"
+        :class="collapsed ? 'size-11 shrink-0 !p-0 short:size-10' : 'w-full !py-2.5 short:!py-2'"
+      >
+        <LucidePlus class="size-4" aria-hidden="true" />
+        <span :class="collapsed && 'sr-only'">{{ action }}</span>
+      </BaseButton>
+      <template #body>
+        <NavTip :label="action" />
+      </template>
+    </Tooltip>
+
+    <NavEntry :to="link('overview')" :icon="LucideLayoutDashboard" :label="t('dashboard.nav.overview')" :collapsed="collapsed" class="aria-[current=page]:text-site-accent" />
+
+    <span v-if="collapsed" class="h-px w-9 shrink-0 bg-site-line" aria-hidden="true" />
+    <NavJourney :collapsed="collapsed" />
+    <span v-if="collapsed" class="h-px w-9 shrink-0 bg-site-line" aria-hidden="true" />
+
+    <div>
+      <p :class="collapsed ? 'sr-only' : 'mb-1 px-3 text-label font-extrabold text-site-muted short:mb-0'">{{ t("dashboard.nav.groups.account") }}</p>
+      <ul class="space-y-1 short:space-y-0">
+        <li v-for="page in ACCOUNT" :key="page.id">
+          <NavEntry :to="link(page.id)" :icon="page.icon" :label="t(`dashboard.nav.${page.id}`)" :collapsed="collapsed" class="aria-[current=page]:text-site-accent" />
+        </li>
+      </ul>
+    </div>
+
+    <!-- The foot: the contacts and the collapse button, on one row on a short window -->
+    <div :class="['mt-auto flex flex-col gap-2', collapsed ? 'items-center short:gap-1' : 'short:flex-row short:items-center short:justify-between']">
+      <NavHelp :collapsed="collapsed" />
+      <template v-if="collapsible">
+        <span v-if="collapsed" class="h-px w-9 shrink-0 bg-site-line" aria-hidden="true" />
+        <button
+          type="button"
+          :class="[
+            'flex shrink-0 items-center gap-3 text-caption font-bold text-site-muted transition hover:bg-site-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-red',
+            collapsed
+              ? 'size-11 justify-center rounded-xl short:size-10'
+              : 'border-t border-site-line px-3 pt-3 short:ms-auto short:size-10 short:justify-center short:rounded-xl short:border-0 short:p-0',
+          ]"
+          :aria-expanded="!collapsed"
+          :title="t(collapsed ? 'dashboard.nav.expand' : 'dashboard.nav.collapse')"
+          @click="emit('toggle')"
+        >
+          <LucidePanelLeftOpen v-if="collapsed" class="size-5 shrink-0 rtl:-scale-x-100" aria-hidden="true" />
+          <LucidePanelLeftClose v-else class="size-5 shrink-0 rtl:-scale-x-100" aria-hidden="true" />
+          <span :class="collapsed ? 'sr-only' : 'short:sr-only'">{{ t(collapsed ? "dashboard.nav.expand" : "dashboard.nav.collapse") }}</span>
+        </button>
+      </template>
+    </div>
   </nav>
 </template>
 
 <script lang="ts" setup>
+import { Tooltip } from "frappe-ui"
 import { storeToRefs } from "pinia"
-import { type Component, nextTick, ref, watch } from "vue"
+import { computed } from "vue"
 import { useI18n } from "vue-i18n"
-import { useRoute } from "vue-router"
-import LucideBuilding2 from "~icons/lucide/building-2"
-import LucideClipboardList from "~icons/lucide/clipboard-list"
-import LucideFileText from "~icons/lucide/file-text"
-import LucideHandshake from "~icons/lucide/handshake"
+import LucideChevronRight from "~icons/lucide/chevron-right"
 import LucideLandmark from "~icons/lucide/landmark"
 import LucideLayoutDashboard from "~icons/lucide/layout-dashboard"
+import LucidePanelLeftClose from "~icons/lucide/panel-left-close"
+import LucidePanelLeftOpen from "~icons/lucide/panel-left-open"
+import LucidePlus from "~icons/lucide/plus"
 import LucideUserRound from "~icons/lucide/user-round"
 
+import BaseButton from "@/components/base/BaseButton.vue"
+import NavEntry from "@/components/dashboard/NavEntry.vue"
+import NavHelp from "@/components/dashboard/NavHelp.vue"
+import NavJourney from "@/components/dashboard/NavJourney.vue"
+import NavTip from "@/components/dashboard/NavTip.vue"
 import { useLocale } from "@/composables/useLocale"
 import {
 	type DashboardPageId,
@@ -59,62 +108,47 @@ import {
 	localePath,
 } from "@/config/site"
 import { useDashboardStore } from "@/stores/dashboard"
-import { formatNumber } from "@/utils/format"
+import { useUserStore } from "@/stores/user"
 
-const props = defineProps<{ horizontal?: boolean }>()
+defineProps<{
+	/** Only its icons. */
+	collapsed?: boolean
+	/** It has the button that collapses and expands it (at the side on desktop). */
+	collapsible?: boolean
+}>()
+const emit = defineEmits<{ toggle: [] }>()
 
 const { t } = useI18n()
-const { current } = useLocale()
-const { overview, waiting } = storeToRefs(useDashboardStore())
-const route = useRoute()
-const root = ref<HTMLElement | null>(null)
+const { current, rtl } = useLocale()
+const { overview } = storeToRefs(useDashboardStore())
+const { producer } = storeToRefs(useUserStore())
 
-// The row on phones shows the open page, wherever it sits in it
-watch(
-	() => route.path,
-	async () => {
-		if (!props.horizontal) return
-		await nextTick()
-		root.value
-			?.querySelector("[aria-current=page]")
-			?.scrollIntoView({ block: "nearest", inline: "center" })
-	},
-	{ immediate: true },
+// Tooltips open away from the sidebar
+const side = computed(() => (rtl.value ? "left" : "right"))
+
+const ACCOUNT = [
+	{ id: "profile", icon: LucideUserRound },
+	{ id: "establishment", icon: LucideLandmark },
+] as const
+
+const initial = computed(() =>
+	Array.from(producer.value?.title.trim() ?? "")[0]?.toUpperCase(),
 )
 
-const ICONS: Record<DashboardPageId, Component> = {
-	overview: LucideLayoutDashboard,
-	profile: LucideUserRound,
-	establishment: LucideLandmark,
-	facilities: LucideBuilding2,
-	requests: LucideClipboardList,
-	quotations: LucideFileText,
-	contracts: LucideHandshake,
-}
+// Not before the overview loads: the button would change under the visitor
+const needsFacility = computed(
+	() => overview.value !== null && !overview.value.counts.facilities,
+)
+const action = computed(() =>
+	t(
+		needsFacility.value
+			? "dashboard.overview.empty.facilities"
+			: "dashboard.overview.newRequest",
+	),
+)
 
-/** The overview's count for a page of the journey (none for the others, or before it loads). */
-const COUNTS: Partial<
-	Record<
-		DashboardPageId,
-		"facilities" | "service_requests" | "quotations" | "contracts"
-	>
-> = {
-	facilities: "facilities",
-	requests: "service_requests",
-	quotations: "quotations",
-	contracts: "contracts",
+function link(id: DashboardPageId): string {
+	const page = dashboardPages.find((entry) => entry.id === id)
+	return localePath(`${dashboardPath}${page?.path ?? ""}`, current.value)
 }
-
-function count(page: DashboardPageId): number | null {
-	const key = COUNTS[page]
-	return key && overview.value ? overview.value.counts[key] : null
-}
-
-function groupOf(index: number): string | undefined {
-	const page = dashboardPages[index]
-	return page && "group" in page ? page.group : undefined
-}
-
-const ITEM =
-	"flex items-center gap-3 whitespace-nowrap rounded-xl px-4 py-2.5 text-caption font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-red"
 </script>

@@ -10,7 +10,8 @@
       :intro="t(`dashboard.overview.intro.${producer?.doctype ?? 'Lead'}`)"
     >
       <template #actions>
-        <BaseButton :to="pageLink('requests')">
+        <!-- At a desktop's width the sidebar has it -->
+        <BaseButton :to="pageLink('requests')" class="lg:!hidden">
           <LucidePlus class="size-4" aria-hidden="true" />
           {{ t("dashboard.overview.newRequest") }}
         </BaseButton>
@@ -187,11 +188,8 @@ import { computed, onMounted, ref } from "vue"
 import { useI18n } from "vue-i18n"
 import { type RouteLocationRaw, useRouter } from "vue-router"
 import LucideArrowRight from "~icons/lucide/arrow-right"
-import LucideBuilding2 from "~icons/lucide/building-2"
 import LucideChevronRight from "~icons/lucide/chevron-right"
 import LucideCircleCheck from "~icons/lucide/circle-check"
-import LucideClipboardList from "~icons/lucide/clipboard-list"
-import LucideFileText from "~icons/lucide/file-text"
 import LucideHandshake from "~icons/lucide/handshake"
 import LucidePlus from "~icons/lucide/plus"
 
@@ -200,6 +198,7 @@ import BaseCard from "@/components/base/BaseCard.vue"
 import BaseNotice from "@/components/base/BaseNotice.vue"
 import DashboardHeading from "@/components/dashboard/DashboardHeading.vue"
 import JourneyStage from "@/components/dashboard/JourneyStage.vue"
+import { journeyIcons } from "@/components/dashboard/journeyIcons"
 import { useLocale } from "@/composables/useLocale"
 import { dashboardPath, localePath } from "@/config/site"
 import {
@@ -222,10 +221,10 @@ const { overview, failed } = storeToRefs(useDashboardStore())
 
 /** The journey's stages, in its order, with the overview's count of each. */
 const STAGES = [
-	{ id: "facilities", count: "facilities", icon: LucideBuilding2 },
-	{ id: "requests", count: "service_requests", icon: LucideClipboardList },
-	{ id: "quotations", count: "quotations", icon: LucideFileText },
-	{ id: "contracts", count: "contracts", icon: LucideHandshake },
+	{ id: "facilities", count: "facilities", icon: journeyIcons.facilities },
+	{ id: "requests", count: "service_requests", icon: journeyIcons.requests },
+	{ id: "quotations", count: "quotations", icon: journeyIcons.quotations },
+	{ id: "contracts", count: "contracts", icon: journeyIcons.contracts },
 ] as const
 
 // The most pressing step leads; the others are listed under the journey

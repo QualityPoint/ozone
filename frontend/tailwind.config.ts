@@ -1,5 +1,6 @@
 import frappeUIPreset from "frappe-ui/tailwind"
 import type { Config } from "tailwindcss"
+import plugin from "tailwindcss/plugin"
 
 /** A scale's steps: each mixes the official value with white (255) or black (0) by an amount. */
 type Steps = Record<string, [target: number, amount: number]>
@@ -174,5 +175,11 @@ export default {
 			},
 		},
 	},
-	plugins: [],
+	plugins: [
+		// A window too short for the dashboard's sidebar at its full spacing: it tightens rather than
+		// scroll (DashboardNav). A variant, not a `screens` entry: a raw one there drops the max-* ones.
+		plugin(({ addVariant }) =>
+			addVariant("short", "@media (max-height: 940px)"),
+		),
+	],
 } satisfies Config

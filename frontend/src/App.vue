@@ -6,13 +6,18 @@
 </template>
 
 <script lang="ts" setup>
-import { computed } from "vue"
+import { computed, defineAsyncComponent } from "vue"
 import { useRoute } from "vue-router"
 
 import AuthLayout from "@/layouts/AuthLayout.vue"
-import DashboardLayout from "@/layouts/DashboardLayout.vue"
 import PublicLayout from "@/layouts/PublicLayout.vue"
 import type { LayoutName } from "@/router/routes"
+
+// Loaded with the first dashboard page: its sidebar brings Frappe UI's tooltip and popover, which the
+// public website never needs
+const DashboardLayout = defineAsyncComponent(
+	() => import("@/layouts/DashboardLayout.vue"),
+)
 
 const layouts = {
 	public: PublicLayout,

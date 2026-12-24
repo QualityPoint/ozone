@@ -36,10 +36,24 @@ export default {
 		requests: "Service requests",
 		quotations: "Quotations",
 		contracts: "Contracts",
-		/** The menu's groups after the overview. */
+		/** The record pages' and the account pages' eyebrows; the menu titles the account's. */
 		groups: {
 			operations: "Operations",
 			account: "Account",
+		},
+		/** The menu's steps, and what a new account reads under them (utils/journey.ts). */
+		journey: "Your journey with Ozone",
+		/** The button at the sidebar's foot. */
+		collapse: "Collapse",
+		expand: "Expand",
+		startHere: "Start here",
+		afterFacility: "After adding a facility",
+		/** Ozone's contacts at the menu's foot. */
+		help: {
+			title: "Need help?",
+			whatsapp: "WhatsApp",
+			call: "Call",
+			email: "Email",
 		},
 	},
 	/** The account's stage: the party it belongs to (ozone/producer.py). */
