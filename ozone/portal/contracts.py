@@ -438,11 +438,14 @@ def get_contract_print(producer: frappe._dict, name: str) -> dict:
 
 
 def _print(contract) -> str:
-	"""The contract printed with the DocType's default print format under its own letter head, as the system: a
-	producer has no permission to print it."""
+	"""The contract printed with the DocType's default print format under its own letter head. A producer has no
+	permission to print it, nor the desk roles a format may name, so Frappe's flags for both are set (as
+	`frappe.attach_print` sets the first). Never switch user here: `frappe.set_user` empties the session Frappe saves
+	after the request, which logs the producer out."""
 	print_format = frappe.get_meta("Service Contract").default_print_format or "Standard"
-	user = frappe.session.user
-	frappe.set_user("Administrator")
+	flags = frappe.local.flags
+	before = flags.ignore_print_permissions, flags.ignore_print_format_roles
+	flags.ignore_print_permissions = flags.ignore_print_format_roles = True
 	try:
 		return frappe.get_print(
 			"Service Contract",
@@ -452,7 +455,7 @@ def _print(contract) -> str:
 			letterhead=contract.letter_head,
 		)
 	finally:
-		frappe.set_user(user)
+		flags.ignore_print_permissions, flags.ignore_print_format_roles = before
 
 
 def sign_contract(producer: frappe._dict, name: str, signee: str, signature: str) -> list[dict]:

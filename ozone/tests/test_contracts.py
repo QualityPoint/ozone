@@ -19,7 +19,13 @@ from naqel.utils.contract.transfer import pending_transfer, refuse_transfer
 from ozone import hooks
 from ozone.api import portal
 from ozone.notifications import contract_issued, payment_received, transfer_refused
-from ozone.portal.contracts import get_contracts, pay_online, report_transfer, return_page
+from ozone.portal.contracts import (
+	get_contract_print,
+	get_contracts,
+	pay_online,
+	report_transfer,
+	return_page,
+)
 from ozone.portal.overview import get_overview
 from ozone.tests.utils import PORTAL_USER, PortalTestCase
 
@@ -210,6 +216,37 @@ class TestContracts(PortalTestCase):
 	def test_a_draft_is_not_listed_even_when_its_service_requires_a_payment(self):
 		for requirement in ("Advance Payment", "Full Payment"):
 			self.assertIsNone(self.entry(contract(payment_requirement=requirement)))
+
+	def test_printing_keeps_the_clients_session(self):
+		# Frappe saves the session after the request: one emptied while printing logs the client out
+		name = submitted()
+		self.as_portal_user()
+		frappe.session.sid = "the-client-sid"
+		frappe.session.data.csrf_token = "the-client-token"
+		self.assertIn(name, get_contract_print(self.producer, name)["html"])
+		self.assertEqual(
+			(frappe.session.user, frappe.session.sid, frappe.session.data.csrf_token),
+			(PORTAL_USER, "the-client-sid", "the-client-token"),
+		)
+
+	def test_the_client_prints_the_default_format_whatever_its_roles(self):
+		# A format's roles limit the Desk's users, not the client reading its own contract
+		print_format = frappe.get_doc(
+			{
+				"doctype": "Print Format",
+				"name": "_Test Ozone Desk Format",
+				"doc_type": "Service Contract",
+				"standard": "No",
+				"custom_format": 1,
+				"print_format_type": "Jinja",
+				"html": "<p>Desk format of {{ doc.name }}</p>",
+				"roles": [{"role": "Sales User"}],
+			}
+		).insert()
+		name = submitted()
+		self.as_portal_user()
+		with patch.object(frappe.get_meta("Service Contract"), "default_print_format", print_format.name):
+			self.assertIn(f"Desk format of {name}", get_contract_print(self.producer, name)["html"])
 
 	def test_the_payment_alerts_are_hooked(self):
 		self.assertNotIn("Sales Order", hooks.doc_events)
