@@ -14,11 +14,12 @@ from frappe.utils import nowdate
 from naqel.tests.contracts import contract
 from naqel.tests.test_contract_payment import pay, submitted
 from naqel.tests.test_contract_payment_request import MODULE, PAYMENT_URL, gateway_account, request
+from naqel.utils.contract.listed_payments import take_off_payment
 from naqel.utils.contract.transfer import pending_transfer, refuse_transfer
 
 from ozone import hooks
 from ozone.api import portal
-from ozone.notifications import contract_issued, payment_received, transfer_refused
+from ozone.notifications import contract_issued, transfer_refused
 from ozone.portal.contracts import (
 	get_contract_print,
 	get_contracts,
@@ -103,6 +104,13 @@ class TestContracts(PortalTestCase):
 			order_by="creation asc",
 		)
 
+	def subjects(self, name: str) -> list[str]:
+		return [alert.subject for alert in self.alerts(name)]
+
+	def received(self, amount: float, name: str) -> str:
+		money = frappe.format(amount, {"fieldtype": "Currency", "options": "INR"})
+		return f"{money} received for contract {name}. Thank you."
+
 	def test_a_contract_awaiting_payment_shows_what_to_pay_and_where(self):
 		# Mockup 11 Boards 1, 2; CON-P009 criterion 10: the company's default Bank Account and the contract's number
 		name = submitted()
@@ -155,6 +163,7 @@ class TestContracts(PortalTestCase):
 		self.report(name)
 		draft = pending_transfer(name)
 		refuse_transfer(draft, REASON)
+		self.assertEqual(len(self.alerts(name)), 1)
 		alert = self.alerts(name)[-1]
 		self.assertEqual(alert.subject, f"Your bank transfer for contract {name} was refused: {REASON}")
 		self.assertEqual((alert.source_doctype, alert.source_name), ("Payment Entry", draft))
@@ -180,13 +189,41 @@ class TestContracts(PortalTestCase):
 	def test_a_received_payment_tells_the_client(self):
 		# Mockup 11 Board 4, from the contract's Payment Entry; then only the signature is missing (Board 3)
 		name = submitted()
-		payment_received(pay(name))
-		amount = frappe.format(300, {"fieldtype": "Currency", "options": "INR"})
-		self.assertEqual(self.alerts(name)[-1].subject, f"{amount} received for contract {name}. Thank you.")
+		pay(name)
+		self.assertEqual(self.subjects(name), [self.received(300, name)])
 		frappe.db.set_value("Service Contract", name, "status", "Unsigned")
 		entry = self.entry(name)["contract"]
 		self.assertIsNone(entry["payment"])
 		self.assertTrue(entry["payment_received"])
+
+	def test_the_client_is_told_what_the_contract_took(self):
+		# CON-S067: more than it owes is the customer's own money; a payment for no contract, or a draft, says nothing
+		name = submitted()
+		pay(name, 1200)
+		self.assertEqual(self.subjects(name), [self.received(1000, name)])
+		other = submitted()
+		draft = pay(other, submit=False)
+		self.assertEqual(self.subjects(other), [])
+		take_off_payment(draft)
+		draft = frappe.get_doc("Payment Entry", draft.name)
+		draft.submit()
+		self.assertEqual(self.subjects(other), [])
+
+	def test_an_online_payment_tells_the_client(self):
+		# Made by Moyasar's confirmation, with no reference to the contract (naqel's CON-S057)
+		self.online()
+		name = submitted()
+		paid = request(name)
+		paid.submit()
+		paid.set_as_paid()
+		self.assertEqual(self.subjects(name), [self.received(300, name)])
+
+	def test_a_confirmed_transfer_tells_the_client(self):
+		# The client's own reported draft, submitted by Accounts once the money is in the bank
+		name = submitted()
+		self.report(name)
+		frappe.get_doc("Payment Entry", pending_transfer(name)).submit()
+		self.assertEqual(self.subjects(name), [self.received(300, name)])
 
 	def test_an_issued_contract_awaiting_payment_asks_to_be_paid(self):
 		name = submitted()

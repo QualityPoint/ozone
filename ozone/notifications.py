@@ -15,6 +15,7 @@ import frappe
 from frappe import _
 from frappe.utils import flt
 from naqel.utils.contract.contract_status import AWAITING_PAYMENT
+from naqel.utils.contract.listed_payments import paid_contract
 from naqel.utils.contract.transfer import REPORTED
 
 from ozone.producer import party_users
@@ -113,25 +114,20 @@ def contract_issued(contract, method=None):
 	notify("Customer", contract.customer, contract.doctype, contract.name, issued)
 
 
-def _contract_rows(entry):
-	return [row for row in entry.get("references") or [] if row.reference_doctype == CONTRACT]
-
-
 def payment_received(entry, method=None):
-	"""Payment Entry on_submit: a payment received against a contract (Mockup 11 Board 4)."""
-	if entry.payment_type != "Receive":
+	"""Payment Entry on_submit: a payment received for a contract (Mockup 11 Board 4), found in the contract's own
+	Payments table: the payment never names it (naqel's paid_contract, CON-T003; task CON-S067)."""
+	paid = paid_contract(entry)
+	if not paid:
 		return
-	for row in _contract_rows(entry):
-		customer, currency = frappe.db.get_value(CONTRACT, row.reference_name, ["customer", "currency"])
-		notify(
-			"Customer",
-			customer,
-			CONTRACT,
-			row.reference_name,
-			lambda lang, row=row, currency=currency: _(
-				"{0} received for contract {1}. Thank you.", lang=lang
-			).format(_money(row.allocated_amount, currency), row.reference_name),
+
+	def received(lang: str) -> str:
+		return _("{0} received for contract {1}. Thank you.", lang=lang).format(
+			_money(paid.amount, paid.currency), paid.contract
 		)
+
+	customer = frappe.db.get_value(CONTRACT, paid.contract, "customer")
+	notify("Customer", customer, CONTRACT, paid.contract, received)
 
 
 def transfer_refused(entry, method=None):
@@ -141,17 +137,23 @@ def transfer_refused(entry, method=None):
 	reason = entry.flags.get("refusal_reason")
 	if entry.docstatus != 0 or not entry.get(REPORTED) or not reason:
 		return
-	for row in _contract_rows(entry):
-		customer = frappe.db.get_value(CONTRACT, row.reference_name, "customer")
-		notify(
-			"Customer",
-			customer,
-			CONTRACT,
-			row.reference_name,
-			lambda lang, row=row: _("Your bank transfer for contract {0} was refused: {1}", lang=lang).format(
-				row.reference_name, reason
-			),
-			source_doctype=entry.doctype,
-			source_name=entry.name,
-			email_content=reason,
+	# naqel's own on_trash took the draft off the contract just before: paid_contract still names it
+	paid = paid_contract(entry)
+	if not paid:
+		return
+
+	def refused(lang: str) -> str:
+		return _("Your bank transfer for contract {0} was refused: {1}", lang=lang).format(
+			paid.contract, reason
 		)
+
+	notify(
+		"Customer",
+		frappe.db.get_value(CONTRACT, paid.contract, "customer"),
+		CONTRACT,
+		paid.contract,
+		refused,
+		source_doctype=entry.doctype,
+		source_name=entry.name,
+		email_content=reason,
+	)
